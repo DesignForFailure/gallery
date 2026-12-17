@@ -1,5 +1,7 @@
 # Roadmap: Chat Storage, LLM Memory, Thinking Toggle (Android / S24 Ultra)
 
+> This fork's changes were written by DesignForFailure and Claude (Anthropic) as co-authors.
+
 ## Status (updated 2026-07-05)
 
 This fork was 433 commits behind upstream (`google-ai-edge/gallery`) and 309 ahead. Reconciling
