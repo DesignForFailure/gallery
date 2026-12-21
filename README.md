@@ -1,6 +1,7 @@
+<!-- Modified by DesignForFailure, 2026: license badge and license section. -->
 # Google AI Edge Gallery ✨
 
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-AGPL--3.0--or--later%20AND%20Apache--2.0-blue.svg)](LICENSE)
 [![GitHub release (latest by date)](https://img.shields.io/github/v/release/google-ai-edge/gallery)](https://github.com/google-ai-edge/gallery/releases)
 
 **Explore, Experience, and Evaluate the Future of On-Device Generative AI with Google AI Edge.**
@@ -77,7 +78,23 @@ This is an **experimental Beta release**, and your input is crucial!
 
 ## 📄 License
 
-Licensed under the Apache License, Version 2.0. See the [LICENSE](LICENSE) file for details.
+This repository is a fork of [google-ai-edge/gallery](https://github.com/google-ai-edge/gallery) and is distributed under two sets of terms that apply to different parts.
+
+Copyright 2026 DesignForFailure (changes and additions made in this fork).
+Copyright Google LLC and the upstream contributors (everything that comes from upstream).
+
+The fork as a whole is licensed under the GNU Affero General Public License, version 3 or (at your option) any later version.
+
+SPDX license expression: AGPL-3.0-or-later AND Apache-2.0
+
+The portions that come from upstream unchanged remain available under the Apache License, Version 2.0, with their original copyright and license notices. Files the fork added are AGPL-3.0-or-later. Upstream files the fork modified are under both licenses and carry a "Modified by" line below their original header. A few bundled assets (the piano samples, the Nunito fonts, the 04b03 font) have their own terms.
+
+*   [LICENSE](LICENSE): the AGPL-3.0 text.
+*   [LICENSE-APACHE-2.0](LICENSE-APACHE-2.0): upstream's license text, unchanged.
+*   [REUSE.toml](REUSE.toml): the license and copyright of every file; the texts are in [LICENSES/](LICENSES).
+*   [NOTICE](NOTICE): upstream attribution, a summary of what this fork changed, and third-party notices.
+
+Versions of this fork published before this change were published under upstream's license (Apache-2.0) and keep those terms. Check compliance with `uvx reuse lint`.
 
 ## 🔗 Useful Links
 
