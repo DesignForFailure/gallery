@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: intents that need user approval.
 package com.google.ai.edge.gallery.customtasks.agentchat
 
 import android.content.Context
@@ -65,13 +66,16 @@ data class CalendarEventDto(
 @JsonClass(generateAdapter = true)
 data class ReadCalendarEventsResponse(val events: List<CalendarEventDto>)
 
-enum class IntentAction(val action: String) {
+enum class IntentAction(val action: String, val needsUserApproval: Boolean = false) {
+  // Compose intents open a system screen where the user presses send or save.
   SEND_EMAIL("send_email"),
   SEND_SMS("send_sms"),
   CREATE_CALENDAR_EVENT("create_calendar_event"),
-  READ_CALENDAR_EVENTS("read_calendar_events"),
+  // These two act without any further screen, so the user approves each call: the first hands
+  // calendar contents to the model, the second schedules a notification.
+  READ_CALENDAR_EVENTS("read_calendar_events", needsUserApproval = true),
   GET_CURRENT_DATE_AND_TIME("get_current_date_and_time"),
-  SCHEDULE_NOTIFICATION("schedule_notification");
+  SCHEDULE_NOTIFICATION("schedule_notification", needsUserApproval = true);
 
   companion object {
     fun from(action: String): IntentAction? = entries.find { it.action == action }

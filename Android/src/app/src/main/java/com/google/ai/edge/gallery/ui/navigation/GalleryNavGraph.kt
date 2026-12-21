@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: no query text in the log.
 
 package com.google.ai.edge.gallery.ui.navigation
 
@@ -467,7 +468,7 @@ fun GalleryNavHost(
   if (data != null && modelManagerUiState.tasks.isNotEmpty()) {
     intent.data = null
     val uriStr = data.toString()
-    Log.d(TAG, "navigation link clicked: $data")
+    Log.d(TAG, "navigation link clicked: ${data.scheme}://${data.host}")
     // 1. Precise model deep links: com.google.ai.edge.gallery://model/<taskId>/<modelName>
     if (uriStr.startsWith("com.google.ai.edge.gallery://model/")) {
       if (data.pathSegments.size >= 2) {

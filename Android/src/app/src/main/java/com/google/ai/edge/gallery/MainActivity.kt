@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: deeplink extra restricted to app links, no extras values in the log.
 
 package com.google.ai.edge.gallery
 
@@ -72,21 +73,16 @@ class MainActivity : ComponentActivity() {
     // and forces the app to start cleanly on the Home Screen after an OS kill.
     super.onCreate(null)
 
-    // Debug: Dump all intent extras to see what FCM unloads
-    intent.extras?.let { extras ->
-      for (key in extras.keySet()) {
-        Log.d(TAG, "onCreate Extra -> Key: $key, Value: ${extras.get(key)}")
-      }
-    }
+    // Only the extra names are logged: their values can hold prompts or tokens.
+    intent.extras?.let { extras -> Log.d(TAG, "onCreate extras: ${extras.keySet()}") }
 
     // Convert FCM Console data extras to intent data for GalleryNavGraph to pick up
     intent.getStringExtra("deeplink")?.let { link ->
-      Log.d(TAG, "onCreate: Found deeplink extra: $link")
-      if (link.startsWith("http://") || link.startsWith("https://")) {
-        val browserIntent = Intent(Intent.ACTION_VIEW, link.toUri())
-        startActivity(browserIntent)
-      } else {
+      Log.d(TAG, "onCreate: found a deeplink extra")
+      if (DeepLinkPolicy.isInternalLink(link)) {
         intent.data = link.toUri()
+      } else {
+        Log.w(TAG, "onCreate: ignored a deeplink extra that is not an app link")
       }
     }
 
@@ -186,20 +182,15 @@ class MainActivity : ComponentActivity() {
     super.onNewIntent(intent)
     setIntent(intent)
 
-    // Debug: Dump all intent extras to see what FCM unloads
-    intent.extras?.let { extras ->
-      for (key in extras.keySet()) {
-        Log.d(TAG, "onNewIntent Extra -> Key: $key, Value: ${extras.get(key)}")
-      }
-    }
+    // Only the extra names are logged: their values can hold prompts or tokens.
+    intent.extras?.let { extras -> Log.d(TAG, "onNewIntent extras: ${extras.keySet()}") }
 
     intent.getStringExtra("deeplink")?.let { link ->
-      Log.d(TAG, "onNewIntent: Found deeplink extra: $link")
-      if (link.startsWith("http://") || link.startsWith("https://")) {
-        val browserIntent = Intent(Intent.ACTION_VIEW, link.toUri())
-        startActivity(browserIntent)
-      } else {
+      Log.d(TAG, "onNewIntent: found a deeplink extra")
+      if (DeepLinkPolicy.isInternalLink(link)) {
         intent.data = link.toUri()
+      } else {
+        Log.w(TAG, "onNewIntent: ignored a deeplink extra that is not an app link")
       }
     }
   }

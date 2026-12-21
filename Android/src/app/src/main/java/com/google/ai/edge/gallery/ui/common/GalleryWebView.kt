@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: serve only imported skills, no console text in the log.
 
 package com.google.ai.edge.gallery.ui.common
 
@@ -66,7 +67,13 @@ open class BaseGalleryWebViewClient(private val context: Context) : WebViewClien
   private val localFileAssetsLoader =
     WebViewAssetLoader.Builder()
       .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
-      .addPathHandler("/", WebViewAssetLoader.InternalStoragePathHandler(context, context.filesDir))
+      .addPathHandler(
+        "/skills/",
+        WebViewAssetLoader.InternalStoragePathHandler(
+          context,
+          File(context.filesDir, LocalSkillFiles.SKILLS_DIR),
+        ),
+      )
       .build()
 
   override fun shouldInterceptRequest(
@@ -77,8 +84,9 @@ open class BaseGalleryWebViewClient(private val context: Context) : WebViewClien
       // Returns 404 if file not exist for imported skills.
       if (!request.url.toString().startsWith("$LOCAL_URL_BASE/assets/")) {
         val path = request.url.path ?: ""
-        val localFile = File(context.filesDir, path)
-        if (!localFile.exists() || localFile.isDirectory) {
+        // Only imported skills under filesDir/skills/ are served, never the rest of filesDir.
+        val localFile = LocalSkillFiles.resolve(context.filesDir, path)
+        if (localFile == null || !localFile.exists() || localFile.isDirectory) {
           return WebResourceResponse("text/plain", "UTF-8", null)
         }
       }
@@ -169,7 +177,8 @@ fun GalleryWebView(
             override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
               Log.d(
                 TAG,
-                "${consoleMessage?.message()} -- From line ${consoleMessage?.lineNumber()} of ${consoleMessage?.sourceId()}",
+                // The message text is not logged: a page can print tokens or user data.
+                "console message -- From line ${consoleMessage?.lineNumber()} of ${consoleMessage?.sourceId()}",
               )
               onConsoleMessage?.invoke(consoleMessage)
               return super.onConsoleMessage(consoleMessage)

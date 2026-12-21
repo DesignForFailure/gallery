@@ -190,17 +190,41 @@ fun AgentChatScreen(
   val modelInitStatus = modelManagerUiState.modelInitializationStatus[selectedModel.name]
 
   var initialQueryConsumed by remember { mutableStateOf(false) }
+  // A prompt that arrives through a deep link (any app can fire one) is shown to the user and sent
+  // only after they approve it: the agent can run tools.
+  var initialQueryApproved by remember { mutableStateOf(false) }
+  var initialQueryDismissed by remember { mutableStateOf(false) }
+  if (!initialQuery.isNullOrEmpty() && !initialQueryApproved && !initialQueryDismissed) {
+    AlertDialog(
+      onDismissRequest = { initialQueryDismissed = true },
+      title = { Text("Send this prompt?") },
+      text = {
+        Text(
+          "A link asks to send this prompt to the agent:\n\n${initialQuery.take(1000)}" +
+            "\n\nThe agent can use its tools for it. Only send it if you trust where the link came from."
+        )
+      },
+      confirmButton = { Button(onClick = { initialQueryApproved = true }) { Text("Send") } },
+      dismissButton = {
+        androidx.compose.material3.TextButton(onClick = { initialQueryDismissed = true }) {
+          Text("Cancel")
+        }
+      },
+    )
+  }
 
   LaunchedEffect(
     llmChatUiState.isResettingSession,
     modelInitStatus?.status,
     selectedModel.name,
     initialQuery,
+    initialQueryApproved,
   ) {
     // Send the optional initial query to the model if the model is initialized and the initial
     // query is not consumed yet.
     if (
       !initialQuery.isNullOrEmpty() &&
+        initialQueryApproved &&
         !initialQueryConsumed &&
         modelInitStatus?.status == ModelInitializationStatusType.INITIALIZED &&
         !llmChatUiState.isResettingSession
@@ -627,6 +651,8 @@ fun AgentChatScreen(
     McpToolCallPermissionDialog(
       toolName = action.toolName,
       argument = action.argument,
+      title = action.title,
+      offerAlwaysAllow = action.offerAlwaysAllow,
       onResult = { result ->
         action.result.complete(result)
         if (result == PermissionResult.ALWAYS_ALLOW) {

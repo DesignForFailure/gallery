@@ -15,6 +15,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ==============================================================================
 -->
+<!-- Modified by DesignForFailure, 2026: pinned MediaPipe wasm version. -->
 
 <!DOCTYPE html>
 <html>
@@ -83,7 +84,7 @@ limitations under the License.
       try {
         // Pointing to the WASM folder explicitly
         const filesetResolver = await FilesetResolver.forVisionTasks(
-          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/wasm"
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm"
         );
 
         faceLandmarker = await FaceLandmarker.createFromOptions(filesetResolver, {
