@@ -42,7 +42,7 @@ SPDX-FileCopyrightText = ["Google LLC", "2026 DesignForFailure"]
 SPDX-License-Identifier = "Apache-2.0 AND AGPL-3.0-or-later"
 
 [[annotations]]
-path = ["NOTICE"]
+path = ["NOTICE", "CLAUDE.md"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 DesignForFailure"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
