@@ -15,9 +15,9 @@ Every value specific to this repository lives here; the rule files `00` to `05` 
 
 ## Stack
 - Languages: `Kotlin and Jetpack Compose (Android app in Android/src), plus Markdown and JavaScript skills` (languages and main frameworks)
-- Quality checks: `uvx reuse lint` (commands that must pass before a task is done, in order)
+- Quality checks: `uvx reuse lint`, `python3 scripts/check_upstream_licensing.py` (commands that must pass before a task is done, in order)
 - Layers: `Android/src/app (the app), skills (agent skills), mcp (MCP sample), model_allowlists (model lists)` (each layer or boundary and what it owns)
-- Invariants: `Never edit Google headers or other upstream notices; new files get SPDX tags (2026 DesignForFailure, AGPL-3.0-or-later); an edit to an upstream file adds a "Modified by DesignForFailure, <year>: ..." line below the Google header and the file path to the aggregate list in REUSE.toml; never rely on the catch-all annotation for files you wrote` (contracts that must never break)
+- Invariants: `Never edit Google headers or other upstream notices; new files get SPDX tags (2026 DesignForFailure, AGPL-3.0-or-later); an edit to an upstream file adds a "Modified by DesignForFailure, <year>: ..." line below the Google header and is followed by `python3 scripts/check_upstream_licensing.py --fix` (it regenerates the modified-files block of REUSE.toml between its markers; never edit that block by hand); after merging from upstream set `commit` in UPSTREAM_BASELINE.toml first (README, "After merging from upstream"); never rely on the catch-all annotation for files you wrote` (contracts that must never break)
 
 ## Workflow
 - Agents may commit: `no` (`yes` or `no`; the session-log mode `git` needs `yes`)

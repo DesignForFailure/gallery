@@ -11,6 +11,8 @@ and this project follows Semantic Versioning.
 
 ### Added
 
+- A licensing checker (`scripts/check_upstream_licensing.py`, `UPSTREAM_BASELINE.toml`) that generates the modified-files list in `REUSE.toml` from a comparison with upstream and runs in CI.
+
 ### Changed
 
 ### Fixed

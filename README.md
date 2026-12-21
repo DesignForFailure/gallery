@@ -97,6 +97,16 @@ The portions that come from upstream unchanged remain available under the Apache
 
 Versions of this fork published before this change were published under upstream's license (Apache-2.0) and keep those terms. Check compliance with `uvx reuse lint`.
 
+The list of modified upstream files in `REUSE.toml` is generated: `python3 scripts/check_upstream_licensing.py` compares file contents with the upstream commit recorded in [UPSTREAM_BASELINE.toml](UPSTREAM_BASELINE.toml) and fails when a file is mislabelled (CI runs it on pull requests). After you edit an upstream file, add the "Modified by" line below its Google header and run the script with `--fix`.
+
+### After merging from upstream
+
+1. Merge upstream as usual (`git fetch upstream`, then merge).
+2. Set `commit` in `UPSTREAM_BASELINE.toml` to the upstream commit you merged (the full 40-character hash).
+3. Run `python3 scripts/check_upstream_licensing.py --fix` and read the diff of `REUSE.toml`: files that became identical to upstream drop out of the list, newly differing files are added.
+4. Add a `Modified by DesignForFailure, <year>: ...` line below the Google header of every file the script reports without one. Never change Google's header.
+5. Run `python3 scripts/check_upstream_licensing.py` and `uvx reuse lint`; both must pass. Commit `UPSTREAM_BASELINE.toml` and `REUSE.toml` with the merge.
+
 ## 🔗 Useful Links
 
 *   [**Project Wiki (Detailed Guides)**](https://github.com/google-ai-edge/gallery/wiki)
