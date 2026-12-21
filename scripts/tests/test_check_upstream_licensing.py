@@ -21,7 +21,10 @@ import check_upstream_licensing as chk  # noqa: E402
 COPY = "SPDX-" + "FileCopyrightText"
 LIC = "SPDX-" + "License-Identifier"
 OWNER_HEADER = f"// {COPY}: 2026 Owner\n// {LIC}: AGPL-3.0-or-later\n"
+# The next line is a made-up upstream notice; keep it out of what REUSE reads as a holder.
+# REUSE-IgnoreStart
 UP_HEADER = "// Copyright Upstream Inc. Licensed under the Apache License 2.0.\n"
+# REUSE-IgnoreEnd
 NOTICE = "// Modified by Owner, 2026: changed things.\n"
 
 ENV = {
@@ -384,6 +387,149 @@ class RunErrors(Fixture):
         self.assertEqual(self.check()[0], 2)
 
 
+class DerivedFromUpstream(Fixture):
+    """A copy of an upstream file is upstream-derived, never owner-added."""
+
+    def test_exact_copy_is_unchanged_and_not_owner_added(self):
+        write(self.root, "src/copy_of_b.kt", (self.root / "src/b.kt").read_bytes())
+        self.commit()
+        code, out, _ = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("OWNER-ADDED", out)
+        _, listing, _ = self.check("--list")
+        self.assertIn("unchanged  src/copy_of_b.kt (from src/b.kt, copy)", listing)
+
+    def test_exact_copy_with_owner_header_is_modified_not_owner_added(self):
+        write(self.root, "src/copy_of_b.kt", OWNER_HEADER + UP_HEADER + "class B\n")
+        self.commit()
+        code, out, _ = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn("[MODIFIED-NOT-LISTED] src/copy_of_b.kt", out)
+        self.assertIn("copied from src/b.kt", out)
+        self.assertNotIn("OWNER-ADDED", out)
+        self.assertNotIn("needs '" + COPY, out)
+
+    def test_copy_with_edits_is_modified(self):
+        write(self.root, "docs/guide2.md", "# Guide\n" + "line\n" * 30 + "extra\n")
+        self.commit()
+        code, out, _ = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn("[MODIFIED-NOT-LISTED] docs/guide2.md", out)
+        self.assertIn("copied from docs/guide.md", out)
+        self.assertNotIn("OWNER-ADDED", out)
+        code, out, _ = self.check("--fix")
+        self.assertIn('"docs/guide2.md"', self.reuse_text())
+        self.assertNotIn("OWNER-ADDED", out)
+
+    def test_copy_cannot_be_laundered_with_an_owner_header(self):
+        write(self.root, "docs/guide2.md", OWNER_HEADER.replace("//", "#") + "# Guide\n" + "line\n" * 30)
+        self.commit()
+        self.check("--fix")
+        self.commit()
+        _, listing, _ = self.check("--list")
+        self.assertIn("modified   docs/guide2.md (from docs/guide.md, copy)", listing)
+
+    def test_low_similarity_rename_is_still_derived(self):
+        git(self.root, "mv", "docs/guide.md", "docs/other.md")
+        write(self.root, "docs/other.md", "# Guide\n" + "line\n" * 15 + "".join(f"fresh unrelated sentence {i}\n" for i in range(4)))
+        self.commit()
+        _, listing, _ = self.check("--list")
+        self.assertIn("modified   docs/other.md (from docs/guide.md", listing)
+
+    def test_unrelated_added_file_is_still_owner_added(self):
+        write(self.root, "src/new.kt", "totally different words here\n" * 5)
+        self.commit()
+        code, out, _ = self.check()
+        self.assertIn("[OWNER-ADDED-NO-LICENSE] src/new.kt", out)
+
+    def test_empty_file_is_not_a_copy(self):
+        write(self.root, "empty_up.txt", b"")
+        git(self.root, "add", "-A")
+        self.commit()
+        _, listing, _ = self.check("--list")
+        self.assertNotIn("copy", listing.split("empty_up.txt")[-1].splitlines()[0])
+
+
+class Markers(Fixture):
+    def broken(self, text):
+        write(self.root, "REUSE.toml", text)
+        self.commit()
+        before = self.reuse_text()
+        for args in ((), ("--fix",)):
+            code, out, err = self.check(*args)
+            self.assertEqual(code, 2, (args, out, err))
+            self.assertEqual(before, self.reuse_text(), "nothing may be written")
+        return err
+
+    def test_end_before_begin(self):
+        t = self.reuse_text()
+        b, e = chk.BEGIN_MARKER, chk.END_MARKER
+        t = t.replace(b, "@@B").replace(e, b).replace("@@B", e)
+        self.assertIn("before the BEGIN", self.broken(t))
+
+    def test_second_pair(self):
+        t = self.reuse_text() + f"\n{chk.BEGIN_MARKER}\n{chk.END_MARKER}\n"
+        self.assertIn("exactly one", self.broken(t))
+
+    def test_indented_marker(self):
+        t = self.reuse_text().replace(chk.BEGIN_MARKER, "  " + chk.BEGIN_MARKER)
+        self.assertIn("column 0", self.broken(t))
+
+    def test_only_one_marker(self):
+        t = self.reuse_text().replace(chk.END_MARKER + "\n", "")
+        self.assertIn("exactly one", self.broken(t))
+
+
+class PathsAndIndex(Fixture):
+    def test_unusual_paths_give_valid_toml(self):
+        names = ["src/emoji \U0001F600.kt", 'src/quo"te.kt', "src/tab\tname.kt"]
+        for n in names:
+            write(self.root, n, UP_HEADER + NOTICE + "class X\n")
+        self.commit()
+        # not upstream: they are owner-added, so they only need to survive --fix and parse again
+        write(self.root, "src/a.kt", (self.root / "src/a.kt").read_text() + "// more\n")
+        self.commit()
+        git(self.root, "mv", "docs/guide.md", "docs/emoji \U0001F600 \"q\".md")
+        write(self.root, "docs/emoji \U0001F600 \"q\".md", "# Guide\n" + "line\n" * 30 + "extra\n")
+        self.commit()
+        code, out, err = self.check("--fix")
+        self.assertNotEqual(code, 2, err)
+        import tomllib
+        data = tomllib.loads(self.reuse_text())
+        listed = [p for a in data["annotations"] for p in (a["path"] if isinstance(a["path"], list) else [a["path"]])]
+        self.assertIn('docs/emoji \U0001F600 "q".md', listed)
+
+    def test_non_utf8_path_exits_2(self):
+        write(self.root, os.fsdecode(b"src/bad\xff.kt"), "x\n")
+        self.commit()
+        code, out, err = self.check()
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("not valid UTF-8", err)
+
+    def test_unresolved_conflict_exits_2(self):
+        git(self.root, "checkout", "-q", "-b", "side")
+        write(self.root, "src/b.kt", "side\n")
+        self.commit("side")
+        git(self.root, "checkout", "-q", "-")
+        write(self.root, "src/b.kt", "main\n")
+        self.commit("main")
+        proc = subprocess.run(["git", "-C", str(self.root), "merge", "side"], capture_output=True, env=ENV)
+        self.assertNotEqual(proc.returncode, 0)
+        code, out, err = self.check()
+        self.assertEqual(code, 2)
+        self.assertIn("unresolved merge conflicts", err)
+
+    def test_unstaged_edit_warns_and_is_not_checked(self):
+        write(self.root, "src/b.kt", UP_HEADER + "class B2\n")  # edited, not staged
+        code, out, err = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("differ from the index", err)
+        self.assertIn("src/b.kt", err)
+
+    def test_clean_tree_has_no_warning(self):
+        self.assertEqual(self.check()[2], "")
+
+
 class Helpers(unittest.TestCase):
     def test_glob(self):
         self.assertTrue(chk.matches_any("a/b/c.txt", ["**"]))
@@ -396,6 +542,11 @@ class Helpers(unittest.TestCase):
 
     def test_license_ids(self):
         self.assertEqual(chk.license_ids("MIT AND AGPL-3.0-or-later"), {"MIT", "AGPL-3.0-or-later"})
+
+    def test_toml_string(self):
+        import tomllib
+        for text in ["plain", 'a"b', "a\\b", "\U0001F600 x", "tab\there", "\x7f", "e\u00e9"]:
+            self.assertEqual(tomllib.loads("k = " + chk.toml_string(text) + "\n")["k"], text)
 
 
 if __name__ == "__main__":

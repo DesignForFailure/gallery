@@ -9,10 +9,13 @@ repositories. Per-repository settings live in UPSTREAM_BASELINE.toml.
 Every tracked file is compared, by git blob hash, with the tree of the recorded
 upstream commit and put in one class:
 
-  unchanged   same blob as upstream (also an exact rename). Keeps upstream's license.
-  modified    different blob than upstream (also a rename with edits). Must be listed
-              in the generated block of REUSE.toml with "<upstream> AND <owner>".
-  owner-added not in upstream. Needs the owner's header or a REUSE.toml annotation.
+  unchanged   same blob as upstream (also an exact rename or an exact copy at another
+              path). Keeps upstream's license.
+  modified    different blob than upstream (also a rename or copy with edits, found with
+              git's rename and copy detection at 30% similarity). Must be listed in the
+              generated block of REUSE.toml with "<upstream> AND <owner>".
+  owner-added not in upstream and not derived from an upstream file. Needs the owner's
+              header or a REUSE.toml annotation.
   exempt      license texts and the globs named by `exempt` in the baseline file.
 
 Upstream files that are gone are reported as deleted and do not fail the check.
@@ -23,13 +26,16 @@ Usage:
   scripts/check_upstream_licensing.py --list     print the class of every file
   scripts/check_upstream_licensing.py --fetch    fetch the baseline commit first if it is missing
 
-Exit status: 0 ok, 1 findings, 2 the check could not run.
+The check reads the git index, not the working tree: stage your changes first. It warns
+about tracked files with unstaged edits and stops (exit 2) while merge conflicts are unresolved.
+
+Exit status: 0 ok, 1 findings, 2 the check could not run (bad baseline, missing commit,
+unresolved conflicts, damaged markers in REUSE.toml, a path that is not valid UTF-8).
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import re
 import subprocess
 import sys
@@ -41,13 +47,15 @@ from pathlib import Path
 TAG_COPYRIGHT = "SPDX-" + "FileCopyrightText"
 TAG_LICENSE = "SPDX-" + "License-Identifier"
 
+EMPTY_BLOB = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
 BASELINE_FILE = "UPSTREAM_BASELINE.toml"
 REUSE_FILE = "REUSE.toml"
 BEGIN_MARKER = "# BEGIN GENERATED modified-files block (scripts/check_upstream_licensing.py --fix)"
 END_MARKER = "# END GENERATED modified-files block"
 
 # Never classified: REUSE itself ignores these (license texts), see the README of REUSE.
-BUILTIN_EXEMPT = ["LICENSE", "LICENSE-*", "LICENSES/**", "COPYING", "COPYING.*"]
+# This also covers license texts in subdirectories, which are derived from upstream's text.
+BUILTIN_EXEMPT = [f"**/{name}{suffix}" for name in ("LICENSE", "LICENCE", "COPYING") for suffix in ("", ".*", "-*")] + ["LICENSES/**"]
 
 # Files that can hold a comment, so a modified one can carry a "Modified by" notice.
 COMMENTABLE_SUFFIXES = {
@@ -87,6 +95,7 @@ class Entry:
     oid: str
     status: str  # unchanged | modified | added | exempt
     renamed_from: str | None = None
+    origin_kind: str = "renamed"  # renamed | copied: how renamed_from relates to this file
 
 
 @dataclass
@@ -154,6 +163,13 @@ class Git:
     def __init__(self, root: Path):
         self.root = root
 
+    @staticmethod
+    def decode_path(raw: bytes) -> str:
+        try:
+            return raw.decode("utf-8")
+        except UnicodeDecodeError:
+            raise CheckError(f"a tracked path is not valid UTF-8 and cannot be listed in REUSE.toml: {raw.decode('utf-8', errors='replace')!r}; rename it")
+
     def run(self, *args: str, check: bool = True) -> bytes:
         proc = subprocess.run(["git", "-C", str(self.root), *args], capture_output=True)
         if check and proc.returncode != 0:
@@ -173,30 +189,48 @@ class Git:
             meta, path = rec.split(b"\t", 1)
             mode, kind, oid = meta.decode().split()
             if kind == "blob":
-                out[path.decode()] = oid
+                out[self.decode_path(path)] = oid
         return out
 
     def index(self) -> dict[str, str]:
         out = {}
+        unmerged = []
         for rec in self.run("ls-files", "-s", "-z").split(b"\0"):
             if not rec:
                 continue
             meta, path = rec.split(b"\t", 1)
-            mode, oid, _stage = meta.decode().split()
-            if mode != "160000":  # submodule
-                out[path.decode()] = oid
+            mode, oid, stage = meta.decode().split()
+            if stage != "0":
+                unmerged.append(self.decode_path(path))
+            elif mode != "160000":  # submodule
+                out[self.decode_path(path)] = oid
+        if unmerged:
+            unique = sorted(set(unmerged))
+            raise CheckError(
+                f"the index has unresolved merge conflicts in {len(unique)} path(s) (first: {unique[0]}); "
+                "resolve and stage them (git add), then run the check again"
+            )
         return out
 
+    def unstaged(self, ignore: set[str]) -> list[str]:
+        """Tracked files whose working-tree content differs from the index."""
+        raw = self.run("diff-files", "--name-only", "--ignore-submodules", "-z")
+        return sorted(p for p in (self.decode_path(r) for r in raw.split(b"\0") if r) if p not in ignore)
+
     def renames(self, commit: str) -> dict[str, tuple[str, int]]:
-        """new path -> (old path, similarity percent), from the index against the baseline."""
-        raw = self.run("diff-index", "--cached", "-M50%", "--raw", "-z", "--diff-filter=R", commit)
+        """new path -> (old path, similarity percent, "renamed"|"copied"), index against the baseline.
+
+        Copy detection looks at every baseline file (--find-copies-harder), not only the ones
+        that changed, so a kept upstream file that is also copied is still found.
+        """
+        raw = self.run("diff-index", "--cached", "-M30%", "-C30%", "--find-copies-harder", "--raw", "-z", "--diff-filter=RC", commit)
         parts = raw.split(b"\0")
         out = {}
         i = 0
         while i + 2 < len(parts) and parts[i]:
             status = parts[i].split()[-1].decode()
-            old, new = parts[i + 1].decode(), parts[i + 2].decode()
-            out[new] = (old, int(status[1:] or 100))
+            old, new = self.decode_path(parts[i + 1]), self.decode_path(parts[i + 2])
+            out[new] = (old, int(status[1:] or 100), "copied" if status[0] == "C" else "renamed")
             i += 3
         return out
 
@@ -249,6 +283,10 @@ def classify(git: Git, cfg: Config) -> tuple[list[Entry], list[str]]:
     base = git.tree(cfg.commit)
     index = git.index()
     renames = git.renames(cfg.commit)
+    by_blob: dict[str, str] = {}
+    for bpath in sorted(base):
+        if base[bpath] != EMPTY_BLOB:
+            by_blob.setdefault(base[bpath], bpath)
     exempt = BUILTIN_EXEMPT + cfg.exempt
     entries = []
     for path in sorted(index):
@@ -258,13 +296,37 @@ def classify(git: Git, cfg: Config) -> tuple[list[Entry], list[str]]:
         elif path in base:
             entries.append(Entry(path, oid, "unchanged" if base[path] == oid else "modified"))
         elif path in renames:
-            old, score = renames[path]
-            entries.append(Entry(path, oid, "unchanged" if score == 100 else "modified", renamed_from=old))
+            old, score, kind = renames[path]
+            entries.append(Entry(path, oid, "unchanged" if score == 100 else "modified", renamed_from=old, origin_kind=kind))
+        elif oid in by_blob:  # same content as an upstream file at another path
+            entries.append(Entry(path, oid, "unchanged", renamed_from=by_blob[oid], origin_kind="copied"))
         else:
             entries.append(Entry(path, oid, "added"))
-    moved = {e.renamed_from for e in entries if e.renamed_from}
+    moved = {e.renamed_from for e in entries if e.renamed_from and e.origin_kind == "renamed"}
     deleted = sorted(p for p in base if p not in index and p not in moved and not matches_any(p, exempt))
     return entries, deleted
+
+
+def find_markers(text: str) -> tuple[int, int] | None:
+    """Line numbers of the BEGIN and END markers, or None when there are none.
+
+    Exactly one BEGIN and one END, both at column 0, BEGIN first; anything else is a
+    CheckError, so that neither the check nor --fix works on a damaged file.
+    """
+    begins, ends = [], []
+    for n, line in enumerate(text.splitlines()):
+        for marker, bucket in ((BEGIN_MARKER, begins), (END_MARKER, ends)):
+            if line.strip() == marker:
+                if line != marker:
+                    raise CheckError(f"{REUSE_FILE} line {n + 1}: a generated-block marker must start at column 0, without indentation or trailing text")
+                bucket.append(n)
+    if not begins and not ends:
+        return None
+    if len(begins) != 1 or len(ends) != 1:
+        raise CheckError(f"{REUSE_FILE} must hold exactly one BEGIN and one END marker of the generated block, found {len(begins)} BEGIN and {len(ends)} END; fix it by hand")
+    if begins[0] > ends[0]:
+        raise CheckError(f"{REUSE_FILE}: the END marker (line {ends[0] + 1}) comes before the BEGIN marker (line {begins[0] + 1}); fix it by hand")
+    return begins[0], ends[0]
 
 
 def read_annotations(reuse_path: Path) -> tuple[list[Annotation], int | None, list[str] | None]:
@@ -287,11 +349,10 @@ def read_annotations(reuse_path: Path) -> tuple[list[Annotation], int | None, li
         for i, a in enumerate(data.get("annotations", []))
     ]
     lines = text.splitlines()
-    try:
-        begin = lines.index(BEGIN_MARKER)
-        end = lines.index(END_MARKER)
-    except ValueError:
+    found = find_markers(text)
+    if found is None:
         return annotations, None, None
+    begin, end = found
     before = sum(1 for ln in lines[:begin] if ln.strip() == "[[annotations]]")
     inside = sum(1 for ln in lines[begin:end] if ln.strip() == "[[annotations]]")
     if inside != 1:
@@ -339,19 +400,35 @@ def has_modified_notice(content: bytes, owner: str) -> bool:
     return any(pattern.search(line) for line in head)
 
 
+def toml_string(value: str) -> str:
+    """A TOML basic string for any text: non-ASCII stays as it is, only quote, backslash and
+    control characters are escaped (json.dumps would write surrogate pairs, which TOML rejects)."""
+    out = []
+    for ch in value:
+        if ch == '"':
+            out.append('\\"')
+        elif ch == "\\":
+            out.append("\\\\")
+        elif ord(ch) < 0x20 or ord(ch) == 0x7F:
+            out.append(f"\\u{ord(ch):04X}")
+        else:
+            out.append(ch)
+    return '"' + "".join(out) + '"'
+
+
 def render_block(cfg: Config, paths: list[str]) -> str:
     lines = [BEGIN_MARKER, "[[annotations]]"]
     lines.append("# Upstream files that the fork changed: upstream license plus the fork's own license.")
     lines.append("# Rewritten by --fix from the comparison with the baseline commit. Do not edit by hand.")
     if paths:
         lines.append("path = [")
-        lines.extend(f"  {json.dumps(p)}," for p in paths)
+        lines.extend(f"  {toml_string(p)}," for p in paths)
         lines.append("]")
     else:
         lines.append("path = []")
     lines.append('precedence = "aggregate"')
-    lines.append(f"{TAG_COPYRIGHT} = [" + ", ".join(json.dumps(c) for c in cfg.modified_copyright) + "]")
-    lines.append(f"{TAG_LICENSE} = {json.dumps(cfg.combined)}")
+    lines.append(f"{TAG_COPYRIGHT} = [" + ", ".join(toml_string(c) for c in cfg.modified_copyright) + "]")
+    lines.append(f"{TAG_LICENSE} = {toml_string(cfg.combined)}")
     lines.append(END_MARKER)
     return "\n".join(lines) + "\n"
 
@@ -361,9 +438,9 @@ def rewrite_block(reuse_path: Path, cfg: Config, paths: list[str]) -> bool:
     text = reuse_path.read_text(encoding="utf-8") if reuse_path.exists() else ""
     block = render_block(cfg, paths)
     lines = text.splitlines(keepends=True)
-    stripped = [ln.rstrip("\r\n") for ln in lines]
-    if BEGIN_MARKER in stripped and END_MARKER in stripped:
-        b, e = stripped.index(BEGIN_MARKER), stripped.index(END_MARKER)
+    found = find_markers(text)
+    if found:
+        b, e = found
         new = "".join(lines[:b]) + block + "".join(lines[e + 1 :])
     else:
         sep = "" if not text or text.endswith("\n\n") else ("\n" if text.endswith("\n") else "\n\n")
@@ -412,7 +489,7 @@ def check(root: Path, cfg: Config, entries: list[Entry], deleted: list[str]) -> 
 
     # 2. Modified files.
     for e in modified:
-        how = f" (renamed from {e.renamed_from})" if e.renamed_from else ""
+        how = f" ({e.origin_kind} from {e.renamed_from})" if e.renamed_from else ""
         if e.path not in listed_set:
             findings.append(Finding("MODIFIED-NOT-LISTED", e.path, f"differs from upstream{how} but is not in the generated modified-files block of REUSE.toml, so it would be labelled {cfg.upstream_license}; run --fix"))
         else:
@@ -490,6 +567,16 @@ def main(argv: list[str] | None = None) -> int:
         cfg = load_config(root / args.baseline)
         ensure_baseline(git, cfg, args.fetch)
         entries, deleted = classify(git, cfg)
+        reuse_text = (root / REUSE_FILE).read_text(encoding="utf-8") if (root / REUSE_FILE).exists() else ""
+        find_markers(reuse_text)  # a damaged generated block stops everything before any write
+        stale = git.unstaged({REUSE_FILE, args.baseline})
+        if stale:
+            more = f" and {len(stale) - 3} more" if len(stale) > 3 else ""
+            print(
+                f"warning: {len(stale)} tracked file(s) differ from the index ({', '.join(stale[:3])}{more}); "
+                "the check reads the index, so stage them (git add) to have them checked",
+                file=sys.stderr,
+            )
         if args.fix:
             paths = sorted(e.path for e in entries if e.status == "modified")
             bad = [p for p in paths if re.search(r"[*?\[\]\\]", p)]
@@ -499,12 +586,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{REUSE_FILE}: generated block {'rewritten' if changed else 'already up to date'} ({len(paths)} modified files)")
         if args.list:
             for e in entries:
-                extra = f" (from {e.renamed_from})" if e.renamed_from else ""
+                extra = f" (from {e.renamed_from}{', copy' if e.origin_kind == 'copied' else ''})" if e.renamed_from else ""
                 print(f"{e.status:10} {e.path}{extra}")
             for p in deleted:
                 print(f"{'deleted':10} {p}")
         findings = check(root, cfg, entries, deleted)
-    except CheckError as exc:
+    except (CheckError, UnicodeDecodeError) as exc:
         print(f"check_upstream_licensing: {exc}", file=sys.stderr)
         return 2
     for f in findings:

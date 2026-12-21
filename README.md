@@ -101,11 +101,13 @@ The list of modified upstream files in `REUSE.toml` is generated: `python3 scrip
 
 ### After merging from upstream
 
-1. Merge upstream as usual (`git fetch upstream`, then merge).
-2. Set `commit` in `UPSTREAM_BASELINE.toml` to the upstream commit you merged (the full 40-character hash).
-3. Run `python3 scripts/check_upstream_licensing.py --fix` and read the diff of `REUSE.toml`: files that became identical to upstream drop out of the list, newly differing files are added.
-4. Add a `Modified by DesignForFailure, <year>: ...` line below the Google header of every file the script reports without one. Never change Google's header.
-5. Run `python3 scripts/check_upstream_licensing.py` and `uvx reuse lint`; both must pass. Commit `UPSTREAM_BASELINE.toml` and `REUSE.toml` with the merge.
+1. Fetch upstream and start the merge without committing it: `git fetch upstream`, then `git merge --no-commit upstream/main`. Resolve conflicts and stage the resolved files (`git add`).
+2. Look for new third-party files that came in with the merge (fonts, sounds, images, bundled libraries): `git diff --name-status --diff-filter=A <old baseline commit> <new upstream commit>`. A file that is not covered by an annotation of its own falls to the upstream catch-all license, so give each one the annotation of its real license in the hand-written part of `REUSE.toml` (or list it under `exempt` in `UPSTREAM_BASELINE.toml` when it carries its own third-party license).
+3. Set `commit` in `UPSTREAM_BASELINE.toml` to the upstream commit you merged (the full 40-character hash).
+4. Run `python3 scripts/check_upstream_licensing.py --fix` and read the diff of `REUSE.toml`: files that became identical to upstream drop out of the list, newly differing files are added. The check reads the git index, not the working tree: stage every change first (`git add -A`). It warns about tracked files with unstaged edits and stops with exit status 2 while conflicts are unresolved.
+5. Add a `Modified by DesignForFailure, <year>: ...` line below the Google header of every file the script reports without one. Never change Google's header.
+6. Run `python3 scripts/check_upstream_licensing.py` and `uvx reuse lint`; both must pass.
+7. Only now commit (`git commit`), so that `UPSTREAM_BASELINE.toml` and `REUSE.toml` are part of the merge commit. If you committed the merge earlier, add them in a follow-up commit.
 
 ## 🔗 Useful Links
 
