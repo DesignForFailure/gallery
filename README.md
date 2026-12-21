@@ -90,7 +90,7 @@ SPDX license expression: AGPL-3.0-or-later AND Apache-2.0
 The portions that come from upstream unchanged remain available under the Apache License, Version 2.0, with their original copyright and license notices. Files the fork added are AGPL-3.0-or-later. Upstream files the fork modified are under both licenses and carry a "Modified by" line below their original header. A few bundled assets (the piano samples, the Nunito fonts, the 04b03 font) have their own terms.
 
 *   [LICENSE](LICENSE): the AGPL-3.0 text.
-*   [NOTICE](NOTICE): origin of the fork, third-party material and an additional permission under section 7 of the AGPL that allows the app to be combined with Google's proprietary Android libraries (Google Play services, Firebase, ML Kit, LiteRT) and conveyed. It applies only to the AGPL-licensed parts and does not change the Apache-2.0 terms of upstream code.
+*   [NOTICE](NOTICE): origin of the fork, third-party material and an additional permission under section 7 of the AGPL that allows the app to be combined with Google's proprietary Android libraries (Google Play services, Firebase and ML Kit; LiteRT is also named) and conveyed. It applies only to the AGPL-licensed parts and does not change the Apache-2.0 terms of upstream code.
 *   [LICENSE-APACHE-2.0](LICENSE-APACHE-2.0): upstream's license text, unchanged.
 *   [REUSE.toml](REUSE.toml): the license and copyright of every file; the texts are in [LICENSES/](LICENSES).
 *   [NOTICE](NOTICE): upstream attribution, a summary of what this fork changed, and third-party notices.

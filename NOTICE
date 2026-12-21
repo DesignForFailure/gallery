@@ -42,8 +42,8 @@ with Google Play services, Firebase, ML Kit or LiteRT libraries (or a modified
 version of those libraries), containing parts covered by the terms of their
 respective Google licenses, DesignForFailure grants you additional permission
 to convey the resulting work. Corresponding Source for a non-source form of
-such a combination shall not include the source code for the parts of those
-libraries used as well as that of the covered work.
+such a combination need not include the source code for the parts of those
+libraries used, but must include the Corresponding Source of the covered work.
 
 This permission is granted only by DesignForFailure and only for the parts of
 this fork that DesignForFailure licenses under the AGPL (Copyright 2026
