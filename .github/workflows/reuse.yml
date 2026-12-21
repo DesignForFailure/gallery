@@ -21,3 +21,17 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: REUSE compliance check
         uses: fsfe/reuse-action@676e2d560c9a403aa252096d99fcab3e1132b0f5 # v6.0.0
+
+  upstream-baseline:
+    name: Upstream baseline check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the source code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Checker tests
+        run: python3 -m unittest discover -s scripts/tests -p 'test_check_upstream_licensing.py'
+      - name: Compare with the upstream baseline
+        # Fetches only the baseline commit named in UPSTREAM_BASELINE.toml (read-only, no token).
+        run: python3 scripts/check_upstream_licensing.py --fetch
