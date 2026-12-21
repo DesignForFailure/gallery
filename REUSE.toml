@@ -36,19 +36,13 @@ SPDX-FileCopyrightText = "2017 Nicholas Smith"
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
-path = ["Android/src/app/src/main/java/com/google/ai/edge/gallery/common/SystemPromptHelper.kt", "Android/src/app/src/main/java/com/google/ai/edge/gallery/customtasks/agentchat/AgentChatScreen.kt", "Android/src/app/src/main/java/com/google/ai/edge/gallery/data/Config.kt", "Android/src/app/src/main/java/com/google/ai/edge/gallery/data/DataStoreRepository.kt", "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/common/ModelPageAppBar.kt", "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/home/SettingsDialog.kt", "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/llmchat/LlmChatScreen.kt", "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/llmchat/LlmChatViewModel.kt", "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/modelmanager/ModelManagerViewModel.kt", "Android/src/app/src/main/proto/settings.proto", "Android/src/app/src/main/res/values/strings.xml", "README.md", "**/README.md"]
+path = ["Android/src/app/src/main/java/com/google/ai/edge/gallery/common/SystemPromptHelper.kt", "Android/src/app/src/main/java/com/google/ai/edge/gallery/customtasks/agentchat/AgentChatScreen.kt", "Android/src/app/src/main/java/com/google/ai/edge/gallery/data/Config.kt", "Android/src/app/src/main/java/com/google/ai/edge/gallery/data/DataStoreRepository.kt", "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/common/ModelPageAppBar.kt", "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/home/SettingsDialog.kt", "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/llmchat/LlmChatScreen.kt", "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/llmchat/LlmChatViewModel.kt", "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/modelmanager/ModelManagerViewModel.kt", "Android/src/app/src/main/proto/settings.proto", "Android/src/app/src/main/res/values/strings.xml", "README.md"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = ["Google LLC", "2026 DesignForFailure"]
 SPDX-License-Identifier = "Apache-2.0 AND AGPL-3.0-or-later"
 
 [[annotations]]
-path = ["NOTICE", "**/NOTICE"]
+path = ["NOTICE"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 DesignForFailure"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
-
-[[annotations]]
-path = "Android/src/app/src/test/java/com/google/ai/edge/gallery/common/SystemPromptHelperTest.kt"
-precedence = "aggregate"
-SPDX-FileCopyrightText = ["2025 Google LLC", "2026 DesignForFailure"]
-SPDX-License-Identifier = "Apache-2.0 AND AGPL-3.0-or-later"
