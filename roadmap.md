@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 DesignForFailure -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 # Roadmap: Chat Storage, LLM Memory, Thinking Toggle (Android / S24 Ultra)
 
 > This fork's changes were written by DesignForFailure and Claude (Anthropic) as co-authors.
