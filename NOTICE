@@ -34,6 +34,25 @@ upstream's Apache-2.0 license. Versions of this fork's changes published before
 that change were published under upstream's license (Apache-2.0) and remain
 available under it.
 
+Additional permission (GNU AGPL version 3, section 7)
+-----------------------------------------------------
+
+If you modify this Program, or any covered work, by linking or combining it
+with Google Play services, Firebase, ML Kit or LiteRT libraries (or a modified
+version of those libraries), containing parts covered by the terms of their
+respective Google licenses, DesignForFailure grants you additional permission
+to convey the resulting work. Corresponding Source for a non-source form of
+such a combination shall not include the source code for the parts of those
+libraries used as well as that of the covered work.
+
+This permission is granted only by DesignForFailure and only for the parts of
+this fork that DesignForFailure licenses under the AGPL (Copyright 2026
+DesignForFailure). It is not added to Google's files and does not change the
+Apache License, Version 2.0 terms of the code that comes from upstream, which
+remain as stated in LICENSE-APACHE-2.0. It does not license the Google
+libraries themselves; those stay under their own terms. If you convey a
+modified version, you may remove this permission from your version.
+
 Third-party material bundled in this repository
 -----------------------------------------------
 

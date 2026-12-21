@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Licensing for files that cannot carry a comment, and for third-party material.
+# NOTICE holds an additional permission under AGPL-3.0 section 7 (linking with Google's proprietary Android libraries); it covers only the AGPL parts, not the Apache-2.0 upstream code.
 # Everything else states its copyright and license in its own first lines.
 version = 1
 
