@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: neutral notification channel name.
 package com.google.ai.edge.gallery.notifications
 
 import android.app.NotificationChannel
@@ -29,7 +30,7 @@ import dagger.hilt.android.EntryPointAccessors
 
 class NotificationReceiver : BroadcastReceiver() {
   private val DEFAULT_CHANNEL_ID = "ai_edge_gallery_notification_channel"
-  private val DEFAULT_CHANNEL_NAME = "AI Edge Gallery Notifications"
+  private val DEFAULT_CHANNEL_NAME = "Scheduled notifications"
 
   override fun onReceive(context: Context, intent: Intent) {
     Log.d(TAG, "onReceive called with intent: $intent")

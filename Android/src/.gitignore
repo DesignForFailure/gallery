@@ -29,3 +29,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Release signing key and its settings (see keystore.properties.example)
+/keystore.properties
+*.keystore
+*.jks

@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: FileProvider authority from the package name.
 
 package com.google.ai.edge.gallery.ui.common
 
@@ -170,7 +171,7 @@ fun Context.createTempPictureUri(
 
   return FileProvider.getUriForFile(
     applicationContext,
-    "com.google.ai.edge.gallery.provider" /* {applicationId}.provider */,
+    "${packageName}.provider" /* {applicationId}.provider, as declared in the manifest */,
     tempFile,
   )
 }

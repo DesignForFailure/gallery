@@ -19,7 +19,10 @@ What this fork changed (general terms)
 Copyright 2026 DesignForFailure. The changes are by DesignForFailure, with
 Claude (Anthropic) as co-author. They add a persistent global "LLM memory"
 setting that is injected into the system instruction of LLM chats, and a
-thinking-mode toggle that no longer forces a model re-initialization. They
+thinking-mode toggle that no longer forces a model re-initialization, and
+publication fixes: an "About and licenses" screen with the legal texts in the
+app, a neutral name and icon (not Google's), security hardening, and build
+and documentation changes. They
 touch the files listed as modified in REUSE.toml (each of those files carries
 a "Modified by" line under its original header) and add a unit test
 (SystemPromptHelperTest.kt) and a planning document (roadmap.md).

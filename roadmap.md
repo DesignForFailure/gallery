@@ -1,7 +1,7 @@
 <!-- SPDX-FileCopyrightText: 2026 DesignForFailure -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# Roadmap: Chat Storage, LLM Memory, Thinking Toggle (Android / S24 Ultra)
+# Roadmap: Chat Storage, LLM Memory, Thinking Toggle (Android)
 
 > This fork's changes were written by DesignForFailure and Claude (Anthropic) as co-authors.
 
@@ -30,7 +30,7 @@ Google AI Edge Gallery is an Android app (Jetpack Compose + Hilt + proto DataSto
 2. **LLM persistent memory** — a single global text blob injected as a system instruction on every init / reset.
 3. **Prominent Normal / Thinking toggle** — the infrastructure is ~80 % wired; we just need to surface it.
 
-Target device is the **Samsung Galaxy S24 Ultra** (Snapdragon 8 Gen 3, Hexagon NPU, 12 GB RAM, Android 14+). No need to be frugal with storage or memory; the NPU `Backend.NPU` path already supports `systemInstruction` through the same `Engine.createConversation` code path as CPU/GPU.
+Target device is a recent flagship Android phone with an NPU and plenty of RAM (Android 14 or newer). No need to be frugal with storage or memory; the NPU `Backend.NPU` path already supports `systemInstruction` through the same `Engine.createConversation` code path as CPU/GPU.
 
 ### Design decisions
 
@@ -172,11 +172,11 @@ Replace in `ModelPageAppBar.kt` the `actions = { Box { ... } }` with `actions = 
 
 ---
 
-## S24 Ultra notes
+## Target device notes
 
-- Gemma 4 / Gemma 3n / Qwen3 on the S24 Ultra support thinking mode and will render properly in `ChatMessageThinking` bubbles — no device-specific work needed.
+- Gemma 4 / Gemma 3n / Qwen3 on the target device support thinking mode and will render properly in `ChatMessageThinking` bubbles — no device-specific work needed.
 - NPU path (`Backend.NPU(nativeLibraryDir = context.applicationInfo.nativeLibraryDir)` at `LlmChatModelHelper.kt:100`) already passes `systemInstruction` through `ConversationConfig` the same way as CPU/GPU; memory injection works on NPU.
-- 12 GB RAM + large internal storage → we don't need to cap chat count or prune transcripts. Plan assumes no cap in v1.
+- Plenty of RAM and internal storage → we don't need to cap chat count or prune transcripts. Plan assumes no cap in v1.
 - Pseudo-replay transcript length is bounded by the user's max context tokens (`ConfigKeys.MAX_TOKENS`); for very long chats the transcript may be truncated. v1 keeps the full transcript; if the model errors on overflow, users can create a new chat. A future iteration can add a sliding-window truncation helper in `toTranscriptBlock`.
 
 ---
@@ -188,7 +188,7 @@ cd Android/src
 ./gradlew :app:installDebug
 ```
 
-Manual flow on the S24 Ultra (Android 14), debug APK, a Gemma 4 model that supports thinking:
+Manual flow on the target device (Android 14), debug APK, a Gemma 4 model that supports thinking:
 
 1. **Memory** — Open gear icon → enter `"Always respond in haiku format."` → Save. Open AI Chat → ask "What is the capital of France?" → expect haiku response.
 2. **Chat storage (AI Chat)** — New menu icon in chat app bar → drawer opens. Tap "+ New Chat", send "Tell me a joke about cats". Tap "+ New Chat" again, send "Explain quantum tunneling". Switch back to first chat: messages reappear, send follow-up "and another one" → model replies referencing cats (pseudo-replay working). Kill app, relaunch → both chats still listed with active one restored.

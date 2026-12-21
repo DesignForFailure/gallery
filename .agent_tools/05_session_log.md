@@ -20,3 +20,4 @@
 ## Entries
 - [2026-12-21] REUSE.toml, SystemPromptHelperTest.kt, AGENTS.md, .agent_tools: narrowed license globs, plain AGPL header on fork-authored test, installed governance layer
 - [2026-12-21] scripts/check_upstream_licensing.py, UPSTREAM_BASELINE.toml, REUSE.toml, reuse.yml, README.md: generated modified-files block from upstream baseline, added checker, tests, CI job, merge procedure
+- [2026-12-21] Android/src/app, README.md, DEVELOPMENT.md, NOTICE, SOURCE_OFFER.txt, .github/workflows: publication-readiness fixes (legal screen and assets, branding properties, backup, zip slip, WebView file serving, deep link approval, intent approval, skill page integrity, workflow pinning, docs)

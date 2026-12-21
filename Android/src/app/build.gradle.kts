@@ -13,6 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: branding properties, legal assets task, release signing, unused dependencies removed.
+
+import java.util.Properties
 
 plugins {
   alias(libs.plugins.android.application)
@@ -28,12 +31,61 @@ plugins {
   kotlin("kapt")
 }
 
+// Product name, application id and source location come from branding.properties, the single
+// place to rename this fork.
+val branding =
+  Properties().apply { file("branding.properties").inputStream().use { load(it) } }
+val productName: String = branding.getProperty("product_name")
+val productApplicationId: String = branding.getProperty("application_id")
+val productSourceRepository: String = branding.getProperty("source_repository")
+// The home screen shows the name on two lines: everything before the last space, then the rest.
+val productNameLine1: String = productName.substringBeforeLast(' ', "")
+val productNameLine2: String = productName.substringAfterLast(' ')
+
+// The commit this build was made from, shown in the licenses screen so that the source offer can be
+// matched to the app. "unknown" when the build does not run in a git checkout.
+val buildCommit: String =
+  try {
+    val process =
+      ProcessBuilder("git", "rev-parse", "HEAD")
+        .directory(rootDir)
+        .redirectErrorStream(true)
+        .start()
+    val out = process.inputStream.bufferedReader().readText().trim()
+    if (process.waitFor() == 0 && out.matches(Regex("[0-9a-f]{40}"))) out else "unknown"
+  } catch (e: Exception) {
+    "unknown"
+  }
+
+// Legal texts that every APK must carry: the license texts, NOTICE and the source offer are copied
+// from the repository root into the assets (legal/), where the "About and licenses" screen reads them.
+abstract class GenerateLegalAssets : DefaultTask() {
+  @get:InputFiles abstract val legalFiles: ConfigurableFileCollection
+
+  @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+  @TaskAction
+  fun generate() {
+    val dest = outputDir.get().asFile.resolve("legal")
+    dest.deleteRecursively()
+    dest.mkdirs()
+    legalFiles.files.forEach { it.copyTo(dest.resolve(it.name)) }
+  }
+}
+
+val repoRoot = rootDir.resolve("../..").canonicalFile
+val generateLegalAssets by
+  tasks.registering(GenerateLegalAssets::class) {
+    legalFiles.from(repoRoot.resolve("NOTICE"), repoRoot.resolve("SOURCE_OFFER.txt"))
+    legalFiles.from(fileTree(repoRoot.resolve("LICENSES")) { include("*.txt") })
+  }
+
 android {
   namespace = "com.google.ai.edge.gallery"
   compileSdk { this.version = release(37) { minorApiLevel = 0 } }
 
   defaultConfig {
-    applicationId = "com.google.aiedge.gallery"
+    applicationId = productApplicationId
     minSdk = 31
     targetSdk = 37
     versionCode = 36
@@ -46,14 +98,45 @@ android {
     manifestPlaceholders["applicationName"] = "com.google.ai.edge.gallery.GalleryApplication"
     manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher"
 
+    resValue("string", "app_name", productName)
+    resValue("string", "app_name_first_part", productNameLine1)
+    resValue("string", "app_name_second_part", productNameLine2)
+    buildConfigField("String", "SOURCE_REPOSITORY", "\"$productSourceRepository\"")
+    buildConfigField("String", "BUILD_COMMIT", "\"$buildCommit\"")
+    buildConfigField("String", "PRODUCT_NAME", "\"$productName\"")
+
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
+  // Release signing. Put your own key in Android/src/keystore.properties (untracked; template in
+  // keystore.properties.example) to sign with it. Without that file the release build is signed with
+  // the Android debug key so that it can still be built and installed for testing; such an APK
+  // must not be distributed as a release.
+  val keystoreFile = rootProject.file("keystore.properties")
+  val releaseSigning =
+    if (keystoreFile.isFile) {
+      val keystoreProps = Properties().apply { keystoreFile.inputStream().use { load(it) } }
+      signingConfigs.create("release") {
+        storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+        storePassword = keystoreProps.getProperty("storePassword")
+        keyAlias = keystoreProps.getProperty("keyAlias")
+        keyPassword = keystoreProps.getProperty("keyPassword")
+      }
+    } else {
+      logger.warn(
+        "keystore.properties not found: the release APK is signed with the Android debug key."
+      )
+      signingConfigs.getByName("debug")
+    }
+
   buildTypes {
     release {
+      // R8 is not enabled: the app relies on reflection (Hilt, Moshi, protobuf, LiteRT-LM JNI) and
+      // a minified build has not been verified on a device. proguard-rules.pro is the place for
+      // the keep rules when it is turned on.
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      signingConfig = signingConfigs.getByName("debug")
+      signingConfig = releaseSigning
     }
   }
   compileOptions {
@@ -67,6 +150,15 @@ android {
   buildFeatures {
     compose = true
     buildConfig = true
+  }
+}
+
+androidComponents {
+  onVariants { variant ->
+    variant.sources.assets?.addGeneratedSourceDirectory(
+      generateLegalAssets,
+      GenerateLegalAssets::outputDir,
+    )
   }
 }
 
@@ -87,14 +179,10 @@ dependencies {
   implementation(libs.androidx.datastore)
   implementation(libs.com.google.code.gson)
   implementation(libs.androidx.lifecycle.process)
-  implementation(libs.androidx.security.crypto)
   implementation(libs.androidx.webkit)
   implementation(libs.litertlm)
   implementation(libs.commonmark)
   implementation(libs.richtext)
-  implementation(libs.tflite)
-  implementation(libs.tflite.gpu)
-  implementation(libs.tflite.support)
   implementation(libs.camerax.core)
   implementation(libs.camerax.camera2)
   implementation(libs.camerax.lifecycle)

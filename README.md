@@ -1,35 +1,18 @@
 <!-- Modified by DesignForFailure, 2026: license badge and license section. -->
-# Google AI Edge Gallery ✨
+# Gallery Fork (unofficial fork of Google AI Edge Gallery)
 
 [![License](https://img.shields.io/badge/License-AGPL--3.0--or--later%20AND%20Apache--2.0-blue.svg)](LICENSE)
-[![GitHub release (latest by date)](https://img.shields.io/github/v/release/google-ai-edge/gallery)](https://github.com/google-ai-edge/gallery/releases)
 
-**Explore, Experience, and Evaluate the Future of On-Device Generative AI with Google AI Edge.**
+> **This is an unofficial fork. It is not made, endorsed, supported or distributed by Google.**
+> It is based on [Google AI Edge Gallery](https://github.com/google-ai-edge/gallery) (Google LLC, Apache-2.0). Google's names, logos and app-store listings belong to Google and do not refer to this fork; its Terms of Service and Privacy Policy do not cover this app. The name and icon shown here are placeholders until the owner picks a product name (see [DEVELOPMENT.md](DEVELOPMENT.md), "Product name").
 
-AI Edge Gallery is the premier destination for running the world's most powerful open-source Large Language Models (LLMs) on your mobile device. Experience high-performance Generative AI directly on your hardware—fully offline, private, and lightning-fast.
+An Android app for running open-source large language models (Gemma, Qwen, Phi and others) on your own phone with [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM). Chat, ask about images, transcribe audio, try prompts and agent skills against a model that runs on the device.
 
-**Now Featuring: Gemma 4**
+This fork adds a persistent global "LLM memory" text that is added to the system instruction of the chats, and a thinking-mode toggle that does not reload the model.
 
-The latest version brings official support for the newly released Gemma 4 family. As the centerpiece of this release, Gemma 4 allows you to test the cutting edge of on-device AI. Experience advanced reasoning, logic, and creative capabilities without ever sending your data to a server.
+## Installing
 
-
-| **Install the app today from Google Play** | **Install the app today from App Store** | **Download for macOS** |
-| :--- | :--- | :--- |
-| <a href='https://play.google.com/store/apps/details?id=com.google.ai.edge.gallery'><img alt='Get it on Google Play' height="120" src='https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png'/></a> | <a href="https://apps.apple.com/us/app/google-ai-edge-gallery/id6749645337?itscg=30200&itsct=apps_box_badge&mttnsubad=6749645337" style="display: inline-block;"> <img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us?releaseDate=1771977600" alt="Download on the App Store" style="width: 244px; height: 88px; vertical-align: middle; object-fit: contain;" /></a> | <a href="https://dl.google.com/google-ai-edge-gallery/macos/dmg/GoogleAIEdgeGallery-0.1.0.dmg"><img alt='Download for macOS' width="257" height="97" src="https://github.com/user-attachments/assets/29c70795-93b3-4e8b-8752-0cad4e413182" /></a> |
-
-For users without Google Play access, install the apk from the [**latest release**](https://github.com/google-ai-edge/gallery/releases/latest/)
-
-
-## App Preview
-
-<img width="480" alt="01" src="https://github.com/user-attachments/assets/a809ad78-aef4-4169-91ee-de7213cbb3bd" />
-<img width="480" alt="02" src="https://github.com/user-attachments/assets/1effd10d-f45a-4f7b-9435-f50f1bdd36b6" />
-<img width="480" alt="03" src="https://github.com/user-attachments/assets/e5089e41-2c18-4fbe-9011-ebe9e5a02044" />
-<img width="480" alt="04" src="https://github.com/user-attachments/assets/0f39d3ed-7403-4606-a7c6-b2c7e51ba6c1" />
-<img width="480" alt="05" src="https://github.com/user-attachments/assets/8c229e96-b598-4735-9f60-e96907e1d5d5" />
-<img width="480" alt="06" src="https://github.com/user-attachments/assets/ac9fb77b-81de-4197-9ed3-f6fe58290b3e" />
-<img width="480" alt="07" src="https://github.com/user-attachments/assets/bc86ba07-2eaf-49b1-980f-8a87a85c596f" />
-<img width="480" alt="08" src="https://github.com/user-attachments/assets/061564ed-030f-4630-810b-13a7863fce4c" />
+There is no store listing and no published release of this fork yet. Build the APK yourself from this repository: [DEVELOPMENT.md](DEVELOPMENT.md) lists the prerequisites and commands. A release APK built from this tree is signed with the Android debug key unless you configure your own key (see DEVELOPMENT.md, "Signing").
 
 ## ✨ Core Features
 
@@ -49,19 +32,30 @@ For users without Google Play access, install the apk from the [**latest release
 
 * **Model Management & Benchmark**: Gallery is a flexible sandbox for a wide variety of open-source models. Easily download models from the list or load your own custom models. Manage your model library effortlessly and run benchmark tests to understand exactly how each model performs on your specific hardware.
 
-* **100% On-Device Privacy**: All model inferences happen directly on your device hardware. No internet is required, ensuring total privacy for your prompts, images, and sensitive data.
+* **On-device inference**: The models run on your phone, and prompts and images are not sent to a model server. See "Privacy and network use" below for what the app does contact.
 
-## 🏁 Get Started in Minutes!
+## 🏁 Get Started
 
-1. **Check OS Requirement**: Android 12 and up, and iOS 17 and up.
-2.  **Download the App:**
-    - Install the app from [Google Play](https://play.google.com/store/apps/details?id=com.google.ai.edge.gallery) or [App Store](https://apps.apple.com/us/app/google-ai-edge-gallery/id6749645337).
-    - For users without Google Play access: install the apk from the [**latest release**](https://github.com/google-ai-edge/gallery/releases/latest/)
-3.  **Install & Explore:** For detailed installation instructions (including for corporate devices) and a full user guide, head over to our [**Project Wiki**](https://github.com/google-ai-edge/gallery/wiki)!
+1. **Check OS requirement**: Android 12 (API 31) and up.
+2. **Build and install the APK**: follow [DEVELOPMENT.md](DEVELOPMENT.md).
+3. **Download a model** inside the app. Models are downloaded from Hugging Face when you ask for them; some (Gemma) need you to accept their terms and sign in. The model files are not part of this repository or the APK.
+
+## 🔒 Privacy and network use
+
+Inference runs on the device and no model server sees your prompts. The app is not network-free, though:
+
+* It downloads models from Hugging Face when you pick them (an access token is used for gated models). The model list comes from the upstream repository's `main` branch on raw.githubusercontent.com.
+* It asks the GitHub API for the latest release of this fork's repository when it is opened.
+* Skills and MCP servers you enable can contact their own hosts, and built-in skills load scripts from public CDNs.
+* The APK still contains Google's Firebase Analytics and Firebase Cloud Messaging libraries (inherited from upstream). They stay inactive unless the person who builds the app supplies a `google-services.json`; this repository does not contain one, so builds from it do not send analytics.
+* Hugging Face tokens, per-skill secrets and the LLM memory are stored on the device without encryption in the app's private storage. They are excluded from Android backup and device transfer.
+* The merged manifest requests more permissions than the app uses day to day (camera, microphone, calendar, notifications, and others inherited from the libraries). Calendar access is only used when you ask the agent to use a calendar skill.
+
+There is no privacy policy beyond this section; the app has no accounts and no server of its own.
 
 ## 🛠️ Technology Highlights
 
-*   **Google AI Edge:** Core APIs and tools for on-device ML.
+*   **Google AI Edge:** Core APIs and tools for on-device ML (a Google library, used as a dependency).
 *   **LiteRT:** Lightweight runtime for optimized model execution.
 *   **Hugging Face Integration:** For model discovery and download.
 
@@ -73,8 +67,7 @@ Check out the [development notes](DEVELOPMENT.md) for instructions about how to 
 
 This is an **experimental Beta release**, and your input is crucial!
 
-*   🐞 **Found a bug?** [Report it here!](https://github.com/google-ai-edge/gallery/issues/new?assignees=&labels=bug&template=bug_report.md&title=%5BBUG%5D)
-*   💡 **Have an idea?** [Suggest a feature!](https://github.com/google-ai-edge/gallery/issues/new?assignees=&labels=enhancement&template=feature_request.md&title=%5BFEATURE%5D)
+Issues are not enabled on this fork. For problems in code that comes from upstream, see the [upstream project](https://github.com/google-ai-edge/gallery); do not expect Google to support this fork.
 
 ## 📄 License
 
@@ -111,7 +104,7 @@ The list of modified upstream files in `REUSE.toml` is generated: `python3 scrip
 
 ## 🔗 Useful Links
 
-*   [**Project Wiki (Detailed Guides)**](https://github.com/google-ai-edge/gallery/wiki)
+*   [Upstream project wiki](https://github.com/google-ai-edge/gallery/wiki) (guides for Google's app; this fork differs)
 *   [Hugging Face LiteRT Community](https://huggingface.co/litert-community)
 *   [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM)
 *   [Google AI Edge Documentation](https://ai.google.dev/edge)

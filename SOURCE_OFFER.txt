@@ -1,0 +1,27 @@
+SPDX-FileCopyrightText: 2026 DesignForFailure
+SPDX-License-Identifier: AGPL-3.0-or-later
+
+Source code offer
+=================
+
+This app is free software. Parts of it are licensed under the GNU Affero General
+Public License, version 3 or (at your option) any later version (AGPL-3.0-or-later);
+parts that come from Google's AI Edge Gallery are under the Apache License, Version
+2.0 (see NOTICE for how the two relate). The complete license texts are in this
+app under "About and licenses".
+
+You are entitled to the Corresponding Source of this app, that is, everything needed
+to build it, including the build scripts. It is published in the public repository
+
+    https://github.com/DesignForFailure/gallery
+
+The "About and licenses" screen of the app shows the exact commit the app was built
+from ("Build commit"). Check out that commit to get the source of the app you hold.
+Build instructions are in DEVELOPMENT.md in that repository. If you obtained this app
+from someone other than DesignForFailure and the repository does not contain the code
+of your build, ask the person you got it from for the source: AGPL section 6 obliges
+them to offer it.
+
+The libraries this app uses, with their licenses, are listed under "Third-party
+libraries" in the same screen; that list is generated from the dependencies that the
+build actually packages.

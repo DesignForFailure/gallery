@@ -10,6 +10,9 @@ What an agent must know that the code does not say. Read in full at the start of
 - When a fact stops being true, edit or remove it. Remove entries that are no longer needed to stay under the cap.
 
 ## Gotchas
+- The app name, application id and source repository come from `Android/src/app/branding.properties`; the values are provisional (owner's decision). Never put Google's name back.
+- Legal texts in the APK (`assets/legal/`) are copied from the repository root (`NOTICE`, `SOURCE_OFFER.txt`) and `LICENSES/*.txt` by the `generateLegalAssets` task; add a new license text there and to `LegalDocuments.kt`.
+- The skills exist twice: `skills/` (published to Pages) and `Android/src/app/src/main/assets/skills/` (packaged in the APK). Change both.
 
 ## Decisions in force
 
