@@ -14,7 +14,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Joining characters in deep-link prompts. Runs under Robolectric at SDK 31 (the app's minimum),
- * so the Unicode data is the real android.icu of Android 12 (Unicode 13), not the JDK's. All sample
+ * so the Unicode data is the real android.icu of Android 12 (Unicode 13); DeepLinkPrompt and JoiningCharacters use android.icu for every Unicode property, not the JDK's data. All sample
  * characters are from Unicode 13 or older.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -166,7 +166,8 @@ class JoiningCharactersTest {
     assertRefused(man + zwj + "x", Reason.JOINER_CONTEXT)
     assertRefused("x" + zwj + man, Reason.JOINER_CONTEXT)
     assertRefused(cp(0x1F3FD) + zwj + man, Reason.JOINER_CONTEXT) // modifier alone is not an element
-    assertRefused("\u0627${zwnj}\u0628", Reason.JOINER_CONTEXT) // alef is right-joining only
+    // alef-ZWNJ-beh is accepted since the Persian/Urdu rule (DeepLinkScriptJoinersTest); beside a digit it is not
+    assertRefused("\u0627${zwnj}\u06F1", Reason.JOINER_CONTEXT)
     assertRefused("\u06F1\u06F0${zwnj}\u062A\u0627", Reason.JOINER_CONTEXT) // digits do not join
   }
 

@@ -4,7 +4,9 @@
 package com.google.ai.edge.gallery.customtasks.agentchat
 
 import android.icu.lang.UCharacter
+import android.icu.lang.UCharacterCategory
 import android.icu.lang.UProperty
+import android.icu.lang.UScript
 
 /**
  * Decides which joining characters a deep-link prompt may contain. Joining characters (zero width
@@ -22,9 +24,16 @@ import android.icu.lang.UProperty
  *   (canonical combining class 9, RFC 5892 appendix A.2); or between a letter and a virama
  *   (Bengali ra, ZWJ, virama, ya; an extension of A.2).
  * - ZWNJ: directly after a virama, or between joining letters as in RFC 5892 appendix A.1
- *   (Joining_Type L or D, any T, ZWNJ, any T, R or D). The broader UAX #31 form (any letter of one
- *   script before any letter of the same script) is not used: it would allow a ZWNJ between Latin
- *   letters, which is exactly the hiding case.
+ *   (Joining_Type L or D, any T, ZWNJ, any T, R or D), or between two Arabic-script letters (any
+ *   joining type, up to [MAX_TRANSPARENT] transparent marks between): Persian and Urdu keyboards put
+ *   a ZWNJ after letters that do not join forward (kar-ZWNJ-ha, be-ZWNJ-shumar). That form is
+ *   invisible when the letter before it does not join forward, so it is counted under the caps
+ *   below. The broader UAX #31 form (any letter of one script before any letter of the same script)
+ *   is not used: it would allow a ZWNJ between Latin letters, which is exactly the hiding case.
+ * - ZWSP (U+200B, zero-width space): only between two letters or marks of the same one of Khmer,
+ *   Thai, Lao or Burmese (Myanmar), where it is the ordinary word-break hint. Never doubled, never at
+ *   an end of the prompt, never beside white space or another joining character, never between
+ *   scripts. It is invisible, so it is counted under the same caps.
  * - U+FE0E and U+FE0F: directly after a code point that has an emoji and text variation sequence in
  *   [EmojiVariationBases] (Unicode's emoji-variation-sequences.txt; ICU has no property for this set,
  *   and the broad Emoji property is not used because it holds the digits, "#" and "*"). For the digits,
@@ -34,12 +43,12 @@ import android.icu.lang.UProperty
  *   character that is not itself a joining character. Other variation selectors are refused.
  * - Tag characters: only the three subdivision flags that Unicode recommends for general
  *   interchange (England, Scotland, Wales), spelled U+1F3F4, five tags, U+E007F.
- * - A ZWJ or ZWNJ needs a visible character that is not white space and not another joining
+ * - A ZWJ, ZWNJ or ZWSP needs a visible character that is not white space and not another joining
  *   character on both sides: none at the start or end, beside white space, or two in a row. A
  *   selector has its base before it; after it, the end of the prompt or of the emoji (white space) is
  *   enough.
  * - Caps: [MAX_JOINING] joining characters in all, [MAX_FLAGS] flags, and zero width joiners and
- *   non-joiners outside emoji at most one in [SCRIPT_JOINER_RATIO] of the other visible characters
+ *   non-joiners and zero-width spaces outside emoji at most one in [SCRIPT_JOINER_RATIO] of the other visible characters
  *   (the first [SCRIPT_JOINER_FREE] are always allowed).
  *
  * Unicode data comes from android.icu (API 24; EXTENDED_PICTOGRAPHIC from API 29, the emoji
@@ -54,6 +63,7 @@ internal object JoiningCharacters {
   const val VS_EMOJI = 0xFE0F
   const val BLACK_FLAG = 0x1F3F4
   const val TAG_CANCEL = 0xE007F
+  const val ZWSP = 0x200B
 
   /** Joining characters in one prompt, tags of flags included. */
   const val MAX_JOINING = 256
@@ -65,20 +75,26 @@ internal object JoiningCharacters {
   /** A short prompt may have this many of them whatever the ratio (a single conjunct, a short word). */
   const val SCRIPT_JOINER_FREE = 4
   /** Transparent marks skipped on either side of a ZWNJ when looking for joining letters. */
-  const val MAX_TRANSPARENT = 8
+  const val MAX_TRANSPARENT = DeepLinkPrompt.MAX_MARKS
   private const val VIRAMA = 9
 
   private val FLAG_SPELLINGS = listOf("gbeng", "gbsct", "gbwls")
 
   class Result(val reasons: Set<DeepLinkPrompt.Reason>, val joiningCount: Int)
 
+  /** Scripts whose word-break hint is the zero-width space. */
+  private val ZWSP_SCRIPTS = setOf(UScript.KHMER, UScript.THAI, UScript.LAO, UScript.MYANMAR)
+
   fun isContextual(cp: Int): Boolean =
-    cp == ZWJ || cp == ZWNJ || isVariationSelector(cp) || cp in 0xE0000..0xE007F
+    cp == ZWJ || cp == ZWNJ || cp == ZWSP || isVariationSelector(cp) || cp in 0xE0000..0xE007F
+
+  /** The characters that draw nothing and are checked here: they do not end a run of marks. */
+  fun isInvisibleJoining(cp: Int): Boolean = cp == ZWJ || cp == ZWNJ || cp == ZWSP
 
   private fun isVariationSelector(cp: Int) =
     cp in 0xFE00..0xFE0F || cp in 0x180B..0x180D || cp == 0x180F
 
-  private fun isJoiner(cp: Int) = cp == ZWJ || cp == ZWNJ
+  private fun isJoiner(cp: Int) = isInvisibleJoining(cp)
 
   private fun isEmojiBase(cp: Int) =
     Character.isValidCodePoint(cp) &&
@@ -97,7 +113,7 @@ internal object JoiningCharacters {
 
   private fun joiningType(cp: Int) = UCharacter.getIntPropertyValue(cp, UProperty.JOINING_TYPE)
 
-  private fun isSpace(cp: Int) = Character.isWhitespace(cp) || Character.isSpaceChar(cp)
+  private fun isSpace(cp: Int) = DeepLinkPrompt.isSpaceLike(cp)
 
   /** True when [cp] exists and is a visible character that is not white space or a joiner. */
   private fun isVisible(c: IntArray, i: Int) =
@@ -156,8 +172,23 @@ internal object JoiningCharacters {
 
   private fun zwjAfterOrBeforeVirama(c: IntArray, i: Int): Boolean =
     (i > 0 && isVirama(c[i - 1])) ||
-      (i > 0 && Character.isLetter(c[i - 1]) && i + 1 < c.size && isVirama(c[i + 1]))
+      (i > 0 && UCharacter.isLetter(c[i - 1]) && i + 1 < c.size && isVirama(c[i + 1]))
 
+  private fun isArabicLetter(cp: Int) =
+    UCharacter.isLetter(cp) && UScript.getScript(cp) == UScript.ARABIC
+
+  private fun isLetterOrMark(cp: Int): Boolean {
+    if (UCharacter.isLetter(cp)) return true
+    val type = UCharacter.getType(cp)
+    return type == UCharacterCategory.NON_SPACING_MARK.toInt() ||
+      type == UCharacterCategory.COMBINING_SPACING_MARK.toInt() ||
+      type == UCharacterCategory.ENCLOSING_MARK.toInt()
+  }
+
+  /**
+   * The ZWNJ at [i] sits between joining letters (RFC 5892 A.1), or between two Arabic-script
+   * letters of any joining type, transparent marks aside.
+   */
   private fun zwnjJoinsLetters(c: IntArray, i: Int): Boolean {
     var b = i - 1
     var skipped = 0
@@ -166,10 +197,6 @@ internal object JoiningCharacters {
       skipped++
     }
     if (b < 0) return false
-    val before = joiningType(c[b])
-    if (before != UCharacter.JoiningType.LEFT_JOINING && before != UCharacter.JoiningType.DUAL_JOINING) {
-      return false
-    }
     var a = i + 1
     skipped = 0
     while (a < c.size && joiningType(c[a]) == UCharacter.JoiningType.TRANSPARENT && skipped < MAX_TRANSPARENT) {
@@ -177,8 +204,22 @@ internal object JoiningCharacters {
       skipped++
     }
     if (a >= c.size) return false
+    val before = joiningType(c[b])
     val after = joiningType(c[a])
-    return after == UCharacter.JoiningType.RIGHT_JOINING || after == UCharacter.JoiningType.DUAL_JOINING
+    val rfc =
+      (before == UCharacter.JoiningType.LEFT_JOINING || before == UCharacter.JoiningType.DUAL_JOINING) &&
+        (after == UCharacter.JoiningType.RIGHT_JOINING || after == UCharacter.JoiningType.DUAL_JOINING)
+    return rfc || (isArabicLetter(c[b]) && isArabicLetter(c[a]))
+  }
+
+  /** The ZWSP at [i] sits between two letters or marks of one and the same of [ZWSP_SCRIPTS]. */
+  private fun zwspBetweenSameScript(c: IntArray, i: Int): Boolean {
+    if (i == 0 || i + 1 >= c.size) return false
+    val script = UScript.getScript(c[i - 1])
+    return script in ZWSP_SCRIPTS &&
+      isLetterOrMark(c[i - 1]) &&
+      isLetterOrMark(c[i + 1]) &&
+      UScript.getScript(c[i + 1]) == script
   }
 
   /** Length of the whitelisted flag sequence starting at [i] (7), or 0. */
@@ -226,6 +267,11 @@ internal object JoiningCharacters {
           val script = isVisible(c, i + 1) && isVisible(c, i - 1) && zwjAfterOrBeforeVirama(c, i)
           if (!emoji && !script) reasons.add(DeepLinkPrompt.Reason.JOINER_CONTEXT)
           if (!emoji) scriptJoiners++
+        }
+        cp == ZWSP -> {
+          joining++
+          scriptJoiners++
+          if (!zwspBetweenSameScript(c, i)) reasons.add(DeepLinkPrompt.Reason.FORMAT_CHARACTER)
         }
         cp == ZWNJ -> {
           joining++

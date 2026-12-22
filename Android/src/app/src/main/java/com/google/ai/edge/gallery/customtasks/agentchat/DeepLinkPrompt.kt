@@ -3,6 +3,10 @@
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
+import android.icu.lang.UCharacter
+import android.icu.lang.UCharacterCategory
+import android.icu.lang.UProperty
+
 /**
  * A prompt that arrives through a deep link. MainActivity is exported, so any app can fire a link
  * with a prompt in it, and the agent can run tools for that prompt. The user therefore approves the
@@ -14,17 +18,42 @@ package com.google.ai.edge.gallery.customtasks.agentchat
  * characters, bidirectional overrides and isolates, private-use, unassigned and unpaired
  * surrogate code points, control characters other than newline and tab, and a few invisible
  * filler letters) is REFUSED, not stripped: removing such characters could change what a prompt
- * means, so the person is told and nothing reaches the agent. The only change made to an accepted
- * prompt is collapsing runs of blank lines to one blank line, and that is done before the prompt
- * is shown, so the dialog, the character count and the text sent are all the collapsed text.
+ * means, so the person is told and nothing reaches the agent. The only changes made to an accepted
+ * prompt are (1) collapsing every run of two or more blank lines to one blank line, where a line is
+ * blank when every code point in it is white space (spaces, tabs, no-break and ideographic spaces and
+ * every other space separator), and (2) collapsing a run of more than [MAX_SPACE_RUN] white-space
+ * characters inside a line to one ordinary space. Both are done before the prompt is shown, so the
+ * dialog, the counts and the text sent are all the collapsed text. Line and paragraph separators and
+ * the other line-break controls (U+000B, U+000C, U+000D, U+0085, U+2028, U+2029) are refused, not
+ * treated as blank lines: some renderers break lines at them, so they must not hide anywhere.
  *
- * Exception: joining characters (zero-width joiner and non-joiner, emoji variation selectors and
- * the tags of three flags) are accepted where they do a job, see [JoiningCharacters]; the dialog
- * says how many the prompt holds.
+ * Text made only of marks is refused as well: more than [MAX_MARKS] consecutive nonspacing or
+ * enclosing marks (Unicode categories Mn and Me) draw over the text around them.
+ *
+ * Exception: joining characters (zero-width joiner and non-joiner, the zero-width space between
+ * letters of Khmer, Thai, Lao and Burmese, emoji variation selectors and the tags of three flags)
+ * are accepted where they do a job, see [JoiningCharacters]; the dialog says how many the prompt
+ * holds. All Unicode data comes from android.icu (ICU 69, Unicode 13, on Android 12), the same data
+ * the unit tests use under Robolectric at SDK 31.
  */
 object DeepLinkPrompt {
   /** Longest prompt a link may carry, counted after blank lines are collapsed. */
   const val MAX_LENGTH = 4000
+
+  /**
+   * Longest run of white-space characters kept inside a line (indentation, alignment, a pair of
+   * ideographic spaces at the start of a Chinese paragraph). A longer run becomes one space.
+   */
+  const val MAX_SPACE_RUN = 8
+
+  /**
+   * Most consecutive nonspacing or enclosing marks accepted after one base. The longest runs in
+   * real text measured: Hebrew with vowels and cantillation 5, the Qur'an with full marks 4, the
+   * Rigveda with accents 3, Vietnamese (decomposed) 2, Thai 2; Tibetan stacks and Vedic marks are
+   * derived from their orthographies (docs/DEEP_LINK_PROMPTS.md). 8 leaves room above all of them;
+   * the Unicode stream-safe limit of 30 is the upper bound and is far too many to draw legibly.
+   */
+  const val MAX_MARKS = 8
 
   /** Why a prompt was refused as not fully visible. */
   enum class Reason(val label: String) {
@@ -40,6 +69,7 @@ object DeepLinkPrompt {
     JOINER_CONTEXT("zero-width joiners that do not join anything"),
     VARIATION_SELECTOR("variation selectors that are not attached to an emoji"),
     TOO_MANY_JOINERS("too many joining characters"),
+    TOO_MANY_MARKS("more than $MAX_MARKS combining marks stacked on one character (they draw over the text around them)"),
   }
 
   /** What the user is asked about, or null when the link carries no prompt. */
@@ -56,6 +86,10 @@ object DeepLinkPrompt {
     data class Approvable(override val query: String, val joiningCount: Int = 0) : Review {
       val length: Int
         get() = query.length
+
+      /** Number of lines of [query] (a prompt without a line break has one). */
+      val lineCount: Int
+        get() = lineCount(query)
     }
 
     /** The prompt is over [MAX_LENGTH]: it is refused before the user is asked and before the agent sees it. */
@@ -88,14 +122,14 @@ object DeepLinkPrompt {
     // Variation selectors supplement: used to hide data behind a visible character.
     if (cp in 0xE0100..0xE01EF) return Reason.INVISIBLE_FILLER
     if (cp in INVISIBLE_FILLERS) return Reason.INVISIBLE_FILLER
-    return when (Character.getType(cp).toByte()) {
-      Character.FORMAT -> Reason.FORMAT_CHARACTER
-      Character.PRIVATE_USE -> Reason.PRIVATE_USE
-      Character.UNASSIGNED -> Reason.UNASSIGNED
-      Character.SURROGATE -> Reason.UNPAIRED_SURROGATE
-      Character.CONTROL -> Reason.CONTROL_CHARACTER
-      Character.LINE_SEPARATOR,
-      Character.PARAGRAPH_SEPARATOR -> Reason.LINE_SEPARATOR
+    return when (UCharacter.getType(cp)) {
+      UCharacterCategory.FORMAT.toInt() -> Reason.FORMAT_CHARACTER
+      UCharacterCategory.PRIVATE_USE.toInt() -> Reason.PRIVATE_USE
+      UCharacterCategory.UNASSIGNED.toInt() -> Reason.UNASSIGNED
+      UCharacterCategory.SURROGATE.toInt() -> Reason.UNPAIRED_SURROGATE
+      UCharacterCategory.CONTROL.toInt() -> Reason.CONTROL_CHARACTER
+      UCharacterCategory.LINE_SEPARATOR.toInt(),
+      UCharacterCategory.PARAGRAPH_SEPARATOR.toInt() -> Reason.LINE_SEPARATOR
       else -> null
     }
   }
@@ -107,11 +141,18 @@ object DeepLinkPrompt {
   fun inspect(text: String): Inspection {
     val found = linkedSetOf<Reason>()
     var contextual = false
+    var marks = 0
     var i = 0
     while (i < text.length) {
       val cp = text.codePointAt(i)
       reasonFor(cp)?.let { found.add(it) }
       if (JoiningCharacters.isContextual(cp)) contextual = true
+      // A run of marks is not broken by a joiner or a zero-width space: only a base ends it.
+      if (isStackedMark(cp)) {
+        if (++marks > MAX_MARKS) found.add(Reason.TOO_MANY_MARKS)
+      } else if (!JoiningCharacters.isInvisibleJoining(cp)) {
+        marks = 0
+      }
       i += Character.charCount(cp)
     }
     if (!contextual) return Inspection(found, 0)
@@ -123,13 +164,46 @@ object DeepLinkPrompt {
   /** Every reason the prompt cannot be shown as it is sent; empty when it is fully visible. */
   fun invisibleReasons(text: String): Set<Reason> = inspect(text).reasons
 
+  private fun isStackedMark(cp: Int): Boolean {
+    val type = UCharacter.getType(cp)
+    return type == UCharacterCategory.NON_SPACING_MARK.toInt() ||
+      type == UCharacterCategory.ENCLOSING_MARK.toInt()
+  }
+
   /**
-   * Collapses every run of two or more blank lines (lines with nothing or only spaces/tabs) to one
-   * empty line. Linear in the length of the text (no regular expression, so no stack overflow on a
-   * long run).
+   * True for every code point that is white space by Unicode: the White_Space property (which holds
+   * U+0009 to U+000D, U+0020, U+0085, U+00A0, U+1680, U+2000 to U+200A, U+2028, U+2029, U+202F,
+   * U+205F and U+3000) or any space, line or paragraph separator category.
+   */
+  fun isSpaceLike(cp: Int): Boolean {
+    if (UCharacter.hasBinaryProperty(cp, UProperty.WHITE_SPACE)) return true
+    val type = UCharacter.getType(cp)
+    return type == UCharacterCategory.SPACE_SEPARATOR.toInt() ||
+      type == UCharacterCategory.LINE_SEPARATOR.toInt() ||
+      type == UCharacterCategory.PARAGRAPH_SEPARATOR.toInt()
+  }
+
+  /**
+   * White space that a prompt may hold and that is collapsed: spaces, tabs and the space separators
+   * (no-break, ideographic, en, em, narrow no-break and the rest). A line break (newline) is not one
+   * of them, and neither are the line-break controls that are refused (reasonFor).
+   */
+  private fun isCollapsibleSpace(cp: Int): Boolean =
+    cp != '\n'.code && isSpaceLike(cp) && reasonFor(cp) == null
+
+  /** Number of lines in [text]: one more than its line feeds. */
+  fun lineCount(text: String): Int = 1 + text.count { it == '\n' }
+
+  /**
+   * Collapses every run of two or more blank lines to one empty line, and every run of more than
+   * [MAX_SPACE_RUN] white-space characters inside a line to one ordinary space. A line is blank when
+   * every code point in it is a collapsible white-space character, so lines of no-break spaces,
+   * ideographic spaces and the other Unicode spaces count as blank, not only spaces and tabs. A
+   * single narrow no-break space, as in French or Mongolian typography, is a run of one and stays.
+   * Linear in the length of the text (no regular expression, so no stack overflow on a long run).
    */
   fun collapseBlankLines(text: String): String {
-    val lines = text.split('\n')
+    val lines = text.split('\n').map { collapseSpaceRuns(it) }
     val out = ArrayList<String>(lines.size)
     var i = 0
     while (i < lines.size) {
@@ -153,18 +227,72 @@ object DeepLinkPrompt {
     return out.joinToString("\n")
   }
 
-  private fun String.isBlankLine(): Boolean = all { it == ' ' || it == '\t' }
+  /** Replaces each run of more than [MAX_SPACE_RUN] collapsible white-space code points by one space. */
+  private fun collapseSpaceRuns(line: String): String {
+    var longRun = false
+    var run = 0
+    var k = 0
+    while (k < line.length) {
+      val cp = line.codePointAt(k)
+      run = if (isCollapsibleSpace(cp)) run + 1 else 0
+      if (run > MAX_SPACE_RUN) {
+        longRun = true
+        break
+      }
+      k += Character.charCount(cp)
+    }
+    if (!longRun) return line
+    val sb = StringBuilder(line.length)
+    var runStart = -1
+    var runLength = 0
+    var i = 0
+    while (i < line.length) {
+      val cp = line.codePointAt(i)
+      val n = Character.charCount(cp)
+      if (isCollapsibleSpace(cp)) {
+        if (runStart < 0) runStart = i
+        runLength++
+      } else {
+        flushRun(sb, line, runStart, i, runLength)
+        runStart = -1
+        runLength = 0
+        sb.appendCodePoint(cp)
+      }
+      i += n
+    }
+    flushRun(sb, line, runStart, line.length, runLength)
+    return sb.toString()
+  }
+
+  private fun flushRun(sb: StringBuilder, line: String, start: Int, end: Int, length: Int) {
+    if (start < 0) return
+    if (length > MAX_SPACE_RUN) sb.append(' ') else sb.append(line, start, end)
+  }
+
+  /** True when the text holds nothing but line feeds and collapsible white space. */
+  private fun String.isBlankText(): Boolean = split('\n').all { it.isBlankLine() }
+
+  private fun String.isBlankLine(): Boolean {
+    var i = 0
+    while (i < length) {
+      val cp = codePointAt(i)
+      if (!isCollapsibleSpace(cp)) return false
+      i += Character.charCount(cp)
+    }
+    return true
+  }
 
   fun review(query: String?): Review? {
     if (query.isNullOrEmpty()) return null
-    // Collapsing only removes blank lines, never a character that could be refused, and a joining
-    // character never sits beside a line break, so the collapsed text is the one that is inspected:
-    // what is analysed, counted, shown and sent are the same string.
+    // Collapsing only removes blank lines and long runs of white space, never a character that
+    // could be refused (refused line-break controls are not collapsible), and a joining character
+    // never sits beside white space, so the collapsed text is the one that is inspected: what is
+    // analysed, counted, shown and sent are the same string.
     val collapsed = collapseBlankLines(query)
     val inspection = inspect(collapsed)
     if (inspection.reasons.isNotEmpty()) return Review.Refused(query, inspection.reasons)
     return when {
-      collapsed.isBlank() -> null
+      collapsed.isBlankText() -> null
       collapsed.length > MAX_LENGTH -> Review.TooLong(collapsed)
       else -> Review.Approvable(collapsed, inspection.joiningCount)
     }

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Modified by DesignForFailure, 2026: injected LLM memory into system prompt; deep-link prompt approval shows the whole prompt, its length and its joining characters.
+// Modified by DesignForFailure, 2026: injected LLM memory into system prompt; deep-link prompt approval shows the whole prompt, its length, its line count (with a note when it does not fit) and its joining characters.
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
@@ -195,8 +195,9 @@ fun AgentChatScreen(
   // length, and sent only after the user approves exactly that text: the agent can run tools. The
   // state is keyed on the prompt, so a new link cannot inherit an earlier approval. A prompt over
   // DeepLinkPrompt.MAX_LENGTH, or one with invisible, reordering or control characters (joining
-  // characters are allowed only where they join something, and are counted in the dialog), is
-  // refused and never reaches the agent; runs of blank lines are collapsed before it is shown and sent.
+  // characters are allowed only where they join something, and are counted in the dialog), or with
+  // more than DeepLinkPrompt.MAX_MARKS stacked combining marks, is refused and never reaches the
+  // agent; runs of blank lines and long runs of white space are collapsed before it is shown and sent.
   var initialQueryConsumed by remember(initialQuery) { mutableStateOf(false) }
   var approvedQuery by remember(initialQuery) { mutableStateOf<String?>(null) }
   var initialQueryDismissed by remember(initialQuery) { mutableStateOf(false) }
@@ -228,17 +229,18 @@ fun AgentChatScreen(
           },
           confirmButton = { Button(onClick = { initialQueryDismissed = true }) { Text("OK") } },
         )
-      is DeepLinkPrompt.Review.Approvable ->
+      is DeepLinkPrompt.Review.Approvable -> {
+        val promptScroll = rememberScrollState()
         AlertDialog(
           onDismissRequest = { initialQueryDismissed = true },
           title = { Text("Send this prompt?") },
           text = {
             Column {
               Text(
-                "A link asks to send this prompt (exactly ${promptReview.length} characters, " +
-                  "shown below as they will be sent) to the " +
+                "A link asks to send this prompt (exactly ${promptReview.length} characters in " +
+                  "${promptReview.lineCount} lines, shown below as they will be sent) to the " +
                   "agent. The agent can use its tools for it. Only send it if you trust where " +
-                  "the link came from. Scroll to read all of it."
+                  "the link came from."
               )
               if (promptReview.joiningCount > 0) {
                 Text(
@@ -252,10 +254,20 @@ fun AgentChatScreen(
               Box(modifier = Modifier.padding(top = 8.dp).heightIn(max = 280.dp)) {
                 Text(
                   DeepLinkPrompt.shownText(promptReview),
-                  modifier = Modifier.verticalScroll(rememberScrollState()),
+                  modifier = Modifier.verticalScroll(promptScroll),
                   style = MaterialTheme.typography.bodySmall,
                 )
               }
+              // Next to the buttons: how much there is, and whether the box shows all of it. Before
+              // the first layout the scroll range is unknown (maxValue is Int.MAX_VALUE), which reads
+              // as "does not fit": the note is shown until the box has been measured.
+              val doesNotFit = promptScroll.canScrollForward || promptScroll.canScrollBackward
+              Text(
+                "${promptReview.length} characters, ${promptReview.lineCount} lines." +
+                  if (doesNotFit) " This prompt does not fit in the box: scroll to read all of it." else "",
+                modifier = Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.bodySmall,
+              )
             }
           },
           confirmButton = {
@@ -267,6 +279,7 @@ fun AgentChatScreen(
             }
           },
         )
+      }
     }
   }
 
