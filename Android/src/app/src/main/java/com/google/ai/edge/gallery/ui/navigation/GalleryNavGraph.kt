@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Modified by DesignForFailure, 2026: no query text in the log.
+// Modified by DesignForFailure, 2026: no query text in the log; app link scheme derived from the application id.
 
 package com.google.ai.edge.gallery.ui.navigation
 
@@ -71,6 +71,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.google.ai.edge.gallery.DeepLinkPolicy
 import com.google.ai.edge.gallery.GalleryEvent
 import com.google.ai.edge.gallery.customtasks.common.CustomTaskData
 import com.google.ai.edge.gallery.customtasks.common.CustomTaskDataForBuiltinTask
@@ -469,8 +470,8 @@ fun GalleryNavHost(
     intent.data = null
     val uriStr = data.toString()
     Log.d(TAG, "navigation link clicked: ${data.scheme}://${data.host}")
-    // 1. Precise model deep links: com.google.ai.edge.gallery://model/<taskId>/<modelName>
-    if (uriStr.startsWith("com.google.ai.edge.gallery://model/")) {
+    // 1. Precise model deep links: <scheme>://model/<taskId>/<modelName>
+    if (uriStr.startsWith(DeepLinkPolicy.linkTo("model/"))) {
       if (data.pathSegments.size >= 2) {
         val taskId = data.pathSegments.get(data.pathSegments.size - 2)
         val modelName = data.pathSegments.last()
@@ -487,10 +488,10 @@ fun GalleryNavHost(
       } else {
         Log.e(TAG, "Malformed deep link URI received: $data")
       }
-    } else if (uriStr == "com.google.ai.edge.gallery://global_model_manager") {
+    } else if (uriStr == DeepLinkPolicy.linkTo("global_model_manager")) {
       navController.navigate(ROUTE_MODEL_MANAGER)
     } else {
-      // 2. Dynamic task-level deep links: com.google.ai.edge.gallery://<taskId>
+      // 2. Dynamic task-level deep links: <scheme>://<taskId>
       val host = data.host
       if (host != null) {
         val queryStr = data.getQueryParameter("query")

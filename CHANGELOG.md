@@ -15,16 +15,20 @@ and this project follows Semantic Versioning.
 - An "About and licenses" screen in Settings and the legal texts in the APK assets (`legal/`): AGPL and other license texts, NOTICE, a source offer (`SOURCE_OFFER.txt`) and the commit the build was made from. The third-party library list stays generated from the build's dependencies.
 - `Android/src/app/branding.properties`: one place for the product name, application id and source repository (provisional values; the product name is the owner's decision). A neutral placeholder icon.
 - Optional release signing from an untracked `keystore.properties`.
+- Third-party notices in the APK: the copyright notices and license texts of the MIT, BSD and CC0 components (MCP Kotlin SDK, Checker Qual, autolink-java, reactive-streams, libyuv) and the notice file that the LiteRT-LM native libraries carry. The build generates them from the dependencies it packages (`third_party_notices/`, `GenerateThirdPartyNotices` in `Android/src/app/build.gradle.kts`) and fails when a text is missing or a packaged MIT/BSD/CC0 dependency has no entry.
 - Unit tests for zip extraction paths, skill file serving, deep link policy, backup rules, intent approval and the legal texts, and a test for the bundled skill pages.
 
 ### Changed
 
 - The app no longer presents itself as Google's: name, icon, welcome text (no Google Terms of Service or Privacy Policy), README (no Google Play or App Store links) and the release check (this fork's repository).
 - README describes the network use of the app instead of claiming it needs no internet; DEVELOPMENT.md lists the build prerequisites.
-- `read_calendar_events` and `schedule_notification` ask the user before each call. A prompt that arrives through a deep link is shown for approval before the agent receives it.
+- `read_calendar_events` and `schedule_notification` ask the user before each call. A prompt that arrives through a deep link is shown in full (scrollable, with its length) and sent unchanged after approval; a prompt over 4000 characters is refused (`DeepLinkPrompt`), and the approval is tied to that exact prompt.
+- The app link scheme is the application id (`branding.properties`) instead of Google's `com.google.ai.edge.gallery`, and notification and download links are sent to this app only. Notifications scheduled with the old scheme are not followed.
+- The two third-party disclaimers name the product instead of Google, and the MCP client name sent to MCP servers is the product name.
+- The commit shown in "About and licenses" ends in `-dirty` when the build had uncommitted changes; `SOURCE_OFFER.txt` explains it.
 - Android backup and device transfer are off; backup rules exclude everything.
 - Workflows: pinned action versions, a read-only token, unit tests in the Android build. Gradle wrapper distribution checksum.
-- Unused dependencies removed (play-services-tflite, security-crypto).
+- Unused dependencies removed (play-services-tflite, security-crypto). Google's unused logo, icon and splash drawables removed from the APK.
 - The built-in skills load scripts with a pinned version and an integrity hash; the mood tracker inserts comments as text.
 - roadmap.md no longer names the author's phone.
 
@@ -33,4 +37,7 @@ and this project follows Semantic Versioning.
 - Zip extraction rejects entries that would leave the target directory.
 - Imported skills are served by the WebView from the skills directory only, not the whole app files directory.
 - The `deeplink` intent extra no longer opens web links; tokens, secrets, tool input and result text, and intent extras are no longer written to logcat.
+- The Hugging Face access token is sent only to `https://huggingface.co` (exact host), not to every URL that starts with that text.
+- `scripts/check_upstream_licensing.py` now checks `.gitignore` and similar dot-files for the "Modified by" line; the two modified `.gitignore` files carry it.
+- The `ZipPaths` documentation and test name now say that absolute entry names are resolved inside the target directory.
 - The camera picture URI used a FileProvider authority that did not match the application id.

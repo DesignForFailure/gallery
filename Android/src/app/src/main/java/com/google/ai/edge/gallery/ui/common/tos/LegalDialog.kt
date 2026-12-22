@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -98,12 +100,12 @@ fun LegalDialog(onDismissed: () -> Unit) {
           }
         } else {
           Text(doc.title, style = MaterialTheme.typography.titleMedium)
-          val text = remember(doc) { readLegalAsset(context, doc.assetName) }
-          Column(
-            modifier =
-              Modifier.verticalScroll(rememberScrollState()).weight(1f, fill = false).padding(top = 12.dp)
-          ) {
-            Text(text, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+          // One list item per line: some texts (the LiteRT-LM notices) are very long.
+          val lines = remember(doc) { readLegalAsset(context, doc.assetName).lines() }
+          LazyColumn(modifier = Modifier.weight(1f, fill = false).padding(top = 12.dp)) {
+            items(lines) { line ->
+              Text(line.ifEmpty { " " }, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+            }
           }
         }
         Row(

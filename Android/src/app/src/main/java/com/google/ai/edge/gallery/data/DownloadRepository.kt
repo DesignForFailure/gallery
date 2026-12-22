@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Modified by DesignForFailure, 2026: neutral notification channel name.
+// Modified by DesignForFailure, 2026: neutral notification channel name; app link scheme derived from the application id, links limited to this app.
 
 package com.google.ai.edge.gallery.data
 
@@ -37,6 +37,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.google.ai.edge.gallery.DeepLinkPolicy
 import com.google.ai.edge.gallery.AppLifecycleProvider
 import com.google.ai.edge.gallery.GalleryEvent
 import com.google.ai.edge.gallery.R
@@ -301,17 +302,22 @@ class DefaultDownloadRepository(
     // Download from global model manager. Open the global model manager screen.
     else if (taskId == DOWNLOAD_FROM_GLOBAL_MODEL_MANAGER_TASK_ID) {
       intent =
-        Intent(Intent.ACTION_VIEW, "com.google.ai.edge.gallery://global_model_manager".toUri())
-          .apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
+        Intent(Intent.ACTION_VIEW, DeepLinkPolicy.linkTo("global_model_manager").toUri()).apply {
+          setPackage(context.packageName)
+          flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
     } else {
 
       // Otherwise, create the deep link as before.
       intent =
         Intent(
             Intent.ACTION_VIEW,
-            "com.google.ai.edge.gallery://model/$taskId/${modelName}".toUri(),
+            DeepLinkPolicy.linkTo("model/$taskId/${modelName}").toUri(),
           )
-          .apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
+          .apply {
+            setPackage(context.packageName)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+          }
     }
 
     // Create a PendingIntent

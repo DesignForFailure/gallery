@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: the disclaimer names the product, not Google.
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
@@ -30,7 +31,11 @@ fun AddMcpDisclaimerDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
   AlertDialog(
     onDismissRequest = onDismiss,
     title = { Text(stringResource(R.string.mcp_disclaimer_dialog_title)) },
-    text = { Text(stringResource(R.string.mcp_disclaimer_dialog_content)) },
+    text = {
+      Text(
+        stringResource(R.string.mcp_disclaimer_dialog_content, stringResource(R.string.app_name))
+      )
+    },
     confirmButton = {
       Button(onClick = onConfirm) { Text(stringResource(R.string.disclaimer_dialog_agree)) }
     },

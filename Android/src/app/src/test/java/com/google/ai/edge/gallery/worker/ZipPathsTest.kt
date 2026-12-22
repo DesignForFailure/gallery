@@ -27,7 +27,7 @@ class ZipPathsTest {
   }
 
   @Test
-  fun absolutePathsAreRejected() {
+  fun absolutePathsAreResolvedInsideTheDestination() {
     // File(dest, "/etc/x") would keep the root; the entry must still resolve inside dest.
     val resolved = ZipPaths.resolveEntry(dest, "/etc/passwd")
     assertEquals(File(dest, "etc/passwd"), resolved)

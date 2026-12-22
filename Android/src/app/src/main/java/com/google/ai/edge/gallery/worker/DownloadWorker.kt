@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Modified by DesignForFailure, 2026: zip entry path check, no token characters in the log.
+// Modified by DesignForFailure, 2026: zip entry path check, no token characters in the log; access token sent only to https://huggingface.co.
 
 package com.google.ai.edge.gallery.worker
 
@@ -29,6 +29,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
+import com.google.ai.edge.gallery.common.HuggingFaceHost
 import com.google.ai.edge.gallery.data.KEY_MODEL_COMMIT_HASH
 import com.google.ai.edge.gallery.data.KEY_MODEL_DOWNLOAD_ACCESS_TOKEN
 import com.google.ai.edge.gallery.data.KEY_MODEL_DOWNLOAD_ERROR_MESSAGE
@@ -134,7 +135,8 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
             val url = URL(file.url)
 
             val connection = url.openConnection() as HttpURLConnection
-            if (accessToken != null) {
+            // The token goes only to https://huggingface.co, never to another host in the list.
+            if (accessToken != null && HuggingFaceHost.isTokenTarget(file.url)) {
               Log.d(TAG, "Using an access token")
               connection.setRequestProperty("Authorization", "Bearer $accessToken")
             }

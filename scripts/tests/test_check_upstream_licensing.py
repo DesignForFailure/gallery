@@ -100,6 +100,7 @@ class Fixture(unittest.TestCase):
         write(up, "src/b.kt", UP_HEADER + "class B\n")
         write(up, "src/c.kt", UP_HEADER + "class C\n")
         write(up, "config.json", '{"a": 1}\n')
+        write(up, ".gitignore", "build\n")
         write(up, "LICENSE", "Apache text\n")
         write(up, "docs/guide.md", "# Guide\n" + "line\n" * 30)
         git(up, "add", "-A")
@@ -226,6 +227,20 @@ class ModifiedFiles(Fixture):
         self.assertEqual(code, 1)
         self.assertIn("[MODIFIED-NO-NOTICE] src/b.kt", out)
         self.assertNotIn("config.json:", out)
+
+    def test_modified_gitignore_needs_a_notice(self):
+        # Dot-files without an extension take "#" comments, so they need the notice too.
+        write(self.root, ".gitignore", "build\n*.keystore\n")
+        self.commit()
+        self.check("--fix")
+        self.commit()
+        code, out, _ = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn("[MODIFIED-NO-NOTICE] .gitignore", out)
+        write(self.root, ".gitignore", "# Modified by Owner, 2026: ignore keys.\nbuild\n*.keystore\n")
+        self.commit()
+        code, out, _ = self.check()
+        self.assertEqual(code, 0, out)
 
     def test_modified_notice_can_be_switched_off(self):
         write(self.root, "UPSTREAM_BASELINE.toml", self.baseline(notice="off"))
@@ -539,6 +554,14 @@ class Helpers(unittest.TestCase):
         self.assertTrue(chk.matches_any("fonts/A-1.woff2", ["fonts/A-*.woff2"]))
         self.assertFalse(chk.matches_any("fonts/sub/A-1.woff2", ["fonts/A-*.woff2"]))
         self.assertFalse(chk.matches_any("a/b.txt", ["b.txt"]))
+
+    def test_is_commentable(self):
+        self.assertTrue(chk.is_commentable(".gitignore", b"x\n"))
+        self.assertTrue(chk.is_commentable("Android/src/.gitignore", b"x\n"))
+        self.assertTrue(chk.is_commentable(".gitattributes", b"x\n"))
+        self.assertTrue(chk.is_commentable("src/a.kt", b"x\n"))
+        self.assertFalse(chk.is_commentable("config.json", b"{}\n"))
+        self.assertFalse(chk.is_commentable(".gitkeep", b""))
 
     def test_license_ids(self):
         self.assertEqual(chk.license_ids("MIT AND AGPL-3.0-or-later"), {"MIT", "AGPL-3.0-or-later"})

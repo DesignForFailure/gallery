@@ -13,9 +13,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 # ==============================================================================
+# Modified by DesignForFailure, 2026: ignore the release signing key and its settings, and the Kotlin build session files (so that they do not mark a build as "-dirty").
 *.iml
 
 .gradle
+.kotlin
 /local.properties
 /.idea/caches
 /.idea/libraries

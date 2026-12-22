@@ -14,7 +14,7 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -->
-<!-- Modified by DesignForFailure, 2026: label from branding, backup disabled. -->
+<!-- Modified by DesignForFailure, 2026: label from branding, backup disabled, deep-link scheme from the application id. -->
 
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.google.ai.edge.gallery"
@@ -89,7 +89,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
-                <data android:scheme="com.google.ai.edge.gallery" />
+                <data android:scheme="${deepLinkScheme}" />
             </intent-filter>
         </activity>
 

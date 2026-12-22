@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: access token sent only to https://huggingface.co.
 
 package com.google.ai.edge.gallery.ui.common
 
@@ -74,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.google.ai.edge.gallery.common.HuggingFaceHost
 import com.google.ai.edge.gallery.R
 import com.google.ai.edge.gallery.data.Model
 import com.google.ai.edge.gallery.data.ModelDownloadStatusType
@@ -260,7 +262,7 @@ fun DownloadAndTryButton(
       if (needToDownloadFirst) {
         downloadStarted = true
         // For HuggingFace urls
-        if (model.url.startsWith("https://huggingface.co")) {
+        if (HuggingFaceHost.isTokenTarget(model.url)) {
           checkingToken = true
 
           // Check if the url needs auth.

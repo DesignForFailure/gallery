@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Modified by DesignForFailure, 2026: neutral notification channel name.
+// Modified by DesignForFailure, 2026: neutral notification channel name; notification links limited to this app.
 package com.google.ai.edge.gallery.notifications
 
 import android.app.NotificationChannel
@@ -51,6 +51,8 @@ class NotificationReceiver : BroadcastReceiver() {
       // Create the intent for when tapping the notification
       val contentIntent =
         Intent(Intent.ACTION_VIEW).apply {
+          // Only this app may receive the link; the query text must not go to another app.
+          setPackage(context.packageName)
           if (deeplink.isNotEmpty()) {
             data = deeplink.toUri()
           }

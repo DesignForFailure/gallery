@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Modified by DesignForFailure, 2026: intents that need user approval.
+// Modified by DesignForFailure, 2026: intents that need user approval; app link scheme derived from the application id, links limited to this app.
 package com.google.ai.edge.gallery.customtasks.agentchat
 
 import android.content.Context
@@ -24,6 +24,7 @@ import android.provider.CalendarContract.Instances
 import android.util.Log
 import androidx.core.content.ContextCompat.checkSelfPermission
 import androidx.core.net.toUri
+import com.google.ai.edge.gallery.DeepLinkPolicy
 import com.google.ai.edge.gallery.notifications.NotificationScheduleManagerEntryPoint
 import com.google.ai.edge.gallery.proto.ScheduledNotification
 import com.squareup.moshi.JsonClass
@@ -314,7 +315,7 @@ object IntentHandler {
           notificationProtoBuilder.setDeeplink(params.deeplink)
         } else if (params.task_id != null && params.model_name != null) {
           val uri =
-            "com.google.ai.edge.gallery://model/${params.task_id}/${params.model_name}"
+            DeepLinkPolicy.linkTo("model/${params.task_id}/${params.model_name}")
               .toUri()
               .buildUpon()
               .appendQueryParameter("query", params.message)
@@ -324,7 +325,7 @@ object IntentHandler {
           notificationProtoBuilder.setDeeplink(uri)
         } else if (params.task_id != null) {
           val uri =
-            "com.google.ai.edge.gallery://${params.task_id}/"
+            DeepLinkPolicy.linkTo("${params.task_id}/")
               .toUri()
               .buildUpon()
               .appendQueryParameter("query", params.message)
@@ -334,7 +335,7 @@ object IntentHandler {
           notificationProtoBuilder.setDeeplink(uri)
         } else {
           val fallbackUri =
-            "com.google.ai.edge.gallery://llm_agent_chat/"
+            DeepLinkPolicy.linkTo("llm_agent_chat/")
               .toUri()
               .buildUpon()
               .appendQueryParameter("query", params.message)

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Modified by DesignForFailure, 2026: added LLM memory storage and reinitialization.
+// Modified by DesignForFailure, 2026: added LLM memory storage and reinitialization; access token sent only to https://huggingface.co.
 
 package com.google.ai.edge.gallery.ui.modelmanager
 
@@ -23,6 +23,7 @@ import androidx.activity.result.ActivityResult
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.ai.edge.gallery.common.HuggingFaceHost
 import com.google.ai.edge.gallery.AppLifecycleProvider
 import com.google.ai.edge.gallery.BuildConfig
 import com.google.ai.edge.gallery.R
@@ -645,7 +646,8 @@ constructor(
     try {
       val url = URL(model.url)
       val connection = url.openConnection() as HttpURLConnection
-      if (accessToken != null) {
+      // The token goes only to https://huggingface.co (model URLs come from a downloaded list).
+      if (accessToken != null && HuggingFaceHost.isTokenTarget(model.url)) {
         connection.setRequestProperty("Authorization", "Bearer $accessToken")
       }
       connection.connect()

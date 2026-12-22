@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 DesignForFailure
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Copyright notices and license texts of the components that the Android build packages under the
+# MIT, BSD, CC0 and similar licenses, whose license is not covered by the Apache-2.0 text the app
+# carries. The build (the generate<Variant>ThirdPartyNotices tasks in Android/src/app/build.gradle.kts)
+# reads this list, picks the entries that match the dependencies it really packages, copies their
+# texts into the APK (assets/legal/THIRD_PARTY_NOTICES.txt) and fails when a text is missing, empty
+# or has no copyright line, or when a packaged dependency whose POM names such a license has no
+# entry here. The text files are the components' own license files, unchanged.
+#
+# Line format (blank lines and lines starting with # are ignored):
+#   <group>:<artifact>[*] | <text file in this directory> [| <what the text covers>]
+#       the text is added to THIRD_PARTY_NOTICES.txt for every matching dependency
+#   <group>:<artifact>[*] | @<path inside the dependency's own file> | <asset name>
+#       the notice file that the dependency itself carries is copied to assets/legal/<asset name>
+io.modelcontextprotocol:kotlin-sdk* | modelcontextprotocol-kotlin-sdk.txt
+org.checkerframework:checker-qual | checker-qual.txt
+org.nibor.autolink:autolink | autolink-java.txt | autolink-java (Markdown renderer dependency)
+org.reactivestreams:reactive-streams | reactive-streams.txt
+androidx.camera:camera-core | libyuv.txt | libyuv, which the CameraX native image-processing library (libimage_processing_util_jni.so) includes
+com.google.ai.edge.litertlm:litertlm-android | @THIRD_PARTY_NOTICE.txt | LiteRT-LM-THIRD_PARTY_NOTICE.txt

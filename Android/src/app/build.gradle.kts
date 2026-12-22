@@ -13,9 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Modified by DesignForFailure, 2026: branding properties, legal assets task, release signing, unused dependencies removed.
+// Modified by DesignForFailure, 2026: branding properties, legal assets task, release signing, unused dependencies removed, third-party notices task, dirty build commit, deep-link scheme.
 
 import java.util.Properties
+import java.util.zip.ZipFile
+import javax.xml.parsers.DocumentBuilderFactory
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedArtifactResult
+import org.gradle.maven.MavenModule
+import org.gradle.maven.MavenPomArtifact
 
 plugins {
   alias(libs.plugins.android.application)
@@ -42,20 +48,48 @@ val productSourceRepository: String = branding.getProperty("source_repository")
 val productNameLine1: String = productName.substringBeforeLast(' ', "")
 val productNameLine2: String = productName.substringAfterLast(' ')
 
-// The commit this build was made from, shown in the licenses screen so that the source offer can be
-// matched to the app. "unknown" when the build does not run in a git checkout.
-val buildCommit: String =
+// The link scheme of this app's deep links: the application id, which is the owner's and not
+// Google's. A scheme may contain only letters, digits, "+", "-" and ".".
+val productDeepLinkScheme: String = productApplicationId.lowercase().replace('_', '-')
+
+// The license names that a POM file declares (empty when it declares none).
+fun readPomLicenseNames(pom: File): List<String> {
+  val factory = DocumentBuilderFactory.newInstance()
+  factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+  val doc = factory.newDocumentBuilder().parse(pom)
+  val licenses = doc.getElementsByTagName("license")
+  return (0 until licenses.length).mapNotNull { i ->
+    val node = licenses.item(i)
+    (0 until node.childNodes.length)
+      .map { node.childNodes.item(it) }
+      .firstOrNull { it.nodeName == "name" }
+      ?.textContent
+      ?.trim()
+  }
+}
+
+// Runs a git command in the checkout and returns its output, or null when git is unavailable, the
+// build is not in a git checkout or the command fails.
+fun gitOutput(vararg args: String): String? =
   try {
     val process =
-      ProcessBuilder("git", "rev-parse", "HEAD")
-        .directory(rootDir)
-        .redirectErrorStream(true)
-        .start()
+      ProcessBuilder("git", *args).directory(rootDir).redirectErrorStream(true).start()
     val out = process.inputStream.bufferedReader().readText().trim()
-    if (process.waitFor() == 0 && out.matches(Regex("[0-9a-f]{40}"))) out else "unknown"
+    if (process.waitFor() == 0) out else null
   } catch (e: Exception) {
-    "unknown"
+    null
   }
+
+// The commit this build was made from, shown in the licenses screen so that the source offer can be
+// matched to the app. "unknown" when the build does not run in a git checkout. A "-dirty" suffix
+// means that the working tree had uncommitted changes (tracked files edited or untracked files
+// added, for example branding.properties): the commit alone is then not the source of this APK.
+val buildCommit: String =
+  gitOutput("rev-parse", "HEAD")?.takeIf { it.matches(Regex("[0-9a-f]{40}")) }?.let { commit ->
+    // Untracked files count, ignored ones (build output, keystore.properties) do not.
+    val dirty = gitOutput("status", "--porcelain")?.isNotEmpty() ?: true
+    if (dirty) "$commit-dirty" else commit
+  } ?: "unknown"
 
 // Legal texts that every APK must carry: the license texts, NOTICE and the source offer are copied
 // from the repository root into the assets (legal/), where the "About and licenses" screen reads them.
@@ -70,6 +104,137 @@ abstract class GenerateLegalAssets : DefaultTask() {
     dest.deleteRecursively()
     dest.mkdirs()
     legalFiles.files.forEach { it.copyTo(dest.resolve(it.name)) }
+  }
+}
+
+// Copyright notices and license texts of the MIT, BSD, CC0 and similar components. The OSS licenses
+// plugin only links to those licenses; they require the copyright notice and the permission text to
+// travel with the app. The texts are the components' own license files kept in
+// third_party_notices/ (manifest.txt says which dependency each one belongs to). This task reads the
+// dependencies that the variant really packages, writes the matching texts to
+// assets/legal/THIRD_PARTY_NOTICES.txt, copies the notice files that a dependency carries itself
+// (the LiteRT-LM native libraries), and fails the build when
+//  - a text is missing, empty or has no copyright line,
+//  - a dependency's own notice file is not in the dependency, or
+//  - a packaged dependency whose POM names an MIT, BSD, CC0 or similar license has no entry.
+abstract class GenerateThirdPartyNotices : DefaultTask() {
+  /** third_party_notices/ with manifest.txt and the text files. */
+  @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val noticesDir: DirectoryProperty
+
+  /** "group:artifact:version=absolute path of the file" for every packaged dependency. */
+  @get:Input abstract val packaged: ListProperty<String>
+
+  /** The dependency files (also an input so that a changed dependency reruns the task). */
+  @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val packagedFiles: ConfigurableFileCollection
+
+  /** "group:artifact:version|license name;license name" read from the dependencies' POM files. */
+  @get:Input abstract val pomLicenses: ListProperty<String>
+
+  @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+  private class Entry(val pattern: String, val textFile: String?, val artifactEntry: String?, val extra: String?)
+
+  private fun matches(pattern: String, ga: String): Boolean =
+    if (pattern.endsWith("*")) ga.startsWith(pattern.dropLast(1)) else ga == pattern
+
+  @TaskAction
+  fun generate() {
+    val dir = noticesDir.get().asFile
+    val problems = mutableListOf<String>()
+
+    val entries =
+      dir.resolve("manifest.txt").readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.map { line ->
+        val parts = line.split("|").map { it.trim() }
+        if (parts.size < 2 || parts[0].isEmpty() || parts[1].isEmpty()) {
+          throw GradleException("third_party_notices/manifest.txt: cannot read the line '$line'")
+        }
+        if (parts[1].startsWith("@")) {
+          if (parts.size < 3 || parts[2].isEmpty()) {
+            throw GradleException("third_party_notices/manifest.txt: '$line' needs an asset name as third column")
+          }
+          Entry(parts[0], null, parts[1].drop(1), parts[2])
+        } else {
+          Entry(parts[0], parts[1], null, parts.getOrNull(2))
+        }
+      }
+
+    // group:artifact:version -> file
+    val deps = packaged.get().associate { it.substringBefore("=") to File(it.substringAfter("=")) }
+    fun ga(coord: String) = coord.substringBeforeLast(":")
+
+    val legal = outputDir.get().asFile.resolve("legal")
+    legal.deleteRecursively()
+    legal.mkdirs()
+
+    // Entries that match nothing are only reported: a dependency may have been removed.
+    for (e in entries) {
+      if (deps.keys.none { matches(e.pattern, ga(it)) }) {
+        logger.warn("third_party_notices/manifest.txt: '${e.pattern}' matches no packaged dependency")
+      }
+    }
+
+    val body = StringBuilder()
+    val covered = mutableSetOf<String>()
+    for (e in entries) {
+      val hits = deps.keys.filter { matches(e.pattern, ga(it)) }.sorted()
+      if (hits.isEmpty()) continue
+      covered += hits.map { ga(it) }
+      if (e.textFile != null) {
+        val text = dir.resolve(e.textFile)
+        if (!text.isFile || text.readText().isBlank()) {
+          problems += "${hits.joinToString()}: the notice text third_party_notices/${e.textFile} is missing or empty"
+          continue
+        }
+        val content = text.readText().trim()
+        if (!Regex("copyright", RegexOption.IGNORE_CASE).containsMatchIn(content)) {
+          problems += "third_party_notices/${e.textFile} has no copyright line"
+          continue
+        }
+        body.append("=".repeat(78)).append('\n')
+        body.append("Applies to: ").append(hits.joinToString(", ")).append('\n')
+        e.extra?.let { body.append("Covers: ").append(it).append('\n') }
+        body.append("=".repeat(78)).append("\n\n").append(content).append("\n\n\n")
+      } else {
+        val file = deps.getValue(hits.first())
+        val found = ZipFile(file).use { zip ->
+          val zipEntry = zip.getEntry(e.artifactEntry)
+          zipEntry?.let { zip.getInputStream(it).readBytes() }
+        }
+        if (found == null || found.isEmpty()) {
+          problems += "${hits.first()} does not carry the notice file '${e.artifactEntry}'"
+          continue
+        }
+        legal.resolve(e.extra!!).writeBytes(found)
+      }
+    }
+
+    // A packaged dependency with an MIT, BSD, CC0 or similar license in its POM needs an entry.
+    val needsNotice =
+      Regex("mit|bsd|isc|cc0|creative commons|public domain|zlib|mozilla|mpl|eclipse|epl|cddl|unlicense", RegexOption.IGNORE_CASE)
+    for (line in pomLicenses.get()) {
+      val coord = line.substringBefore("|")
+      val names = line.substringAfter("|")
+      if (needsNotice.containsMatchIn(names) && ga(coord) !in covered) {
+        problems += "$coord is licensed '$names' in its POM and has no entry in third_party_notices/manifest.txt"
+      }
+    }
+
+    if (problems.isNotEmpty()) {
+      throw GradleException(
+        "Third-party notices are incomplete:\n  " + problems.joinToString("\n  ") +
+          "\nAdd or fix the text under third_party_notices/ and list it in manifest.txt."
+      )
+    }
+
+    val header =
+      "Third-party notices\n" +
+        "===================\n\n" +
+        "This app includes the components below. Each is under the license whose copyright\n" +
+        "notice and permission text follow. The notices of the components under the Apache\n" +
+        "License 2.0 are in the Apache-2.0 text and the generated list of third-party libraries;\n" +
+        "the notices of the LiteRT-LM native libraries are in their own document.\n" +
+        "This file is generated by the build from the dependencies that this build packages.\n\n\n"
+    legal.resolve("THIRD_PARTY_NOTICES.txt").writeText(header + body.toString())
   }
 }
 
@@ -104,6 +269,8 @@ android {
     buildConfigField("String", "SOURCE_REPOSITORY", "\"$productSourceRepository\"")
     buildConfigField("String", "BUILD_COMMIT", "\"$buildCommit\"")
     buildConfigField("String", "PRODUCT_NAME", "\"$productName\"")
+    buildConfigField("String", "DEEP_LINK_SCHEME", "\"$productDeepLinkScheme\"")
+    manifestPlaceholders["deepLinkScheme"] = productDeepLinkScheme
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -158,6 +325,53 @@ androidComponents {
     variant.sources.assets?.addGeneratedSourceDirectory(
       generateLegalAssets,
       GenerateLegalAssets::outputDir,
+    )
+
+    // The notices of the MIT/BSD/CC0 components, from the dependencies this variant packages.
+    val packagedArtifacts = variant.runtimeConfiguration.incoming.artifacts
+    val moduleDependencies = dependencies
+    val thirdPartyNotices =
+      tasks.register<GenerateThirdPartyNotices>(
+        "generate${variant.name.replaceFirstChar { it.uppercase() }}ThirdPartyNotices"
+      ) {
+        noticesDir.set(repoRoot.resolve("third_party_notices"))
+        packagedFiles.from(packagedArtifacts.artifactFiles)
+        packaged.set(
+          packagedArtifacts.resolvedArtifacts.map { artifacts ->
+            artifacts.mapNotNull { artifact ->
+              (artifact.id.componentIdentifier as? ModuleComponentIdentifier)?.let {
+                "${it.group}:${it.module}:${it.version}=${artifact.file.absolutePath}"
+              }
+            }
+          }
+        )
+        pomLicenses.set(
+          packagedArtifacts.resolvedArtifacts.map { artifacts ->
+            val ids =
+              artifacts.mapNotNull { it.id.componentIdentifier as? ModuleComponentIdentifier }.distinct()
+            if (ids.isEmpty()) {
+              emptyList()
+            } else {
+              moduleDependencies
+                .createArtifactResolutionQuery()
+                .forComponents(ids)
+                .withArtifacts(MavenModule::class.java, MavenPomArtifact::class.java)
+                .execute()
+                .resolvedComponents
+                .flatMap { component ->
+                  val id = component.id as ModuleComponentIdentifier
+                  component.getArtifacts(MavenPomArtifact::class.java).filterIsInstance<ResolvedArtifactResult>().map {
+                    "${id.group}:${id.module}:${id.version}|" + readPomLicenseNames(it.file).joinToString("; ")
+                  }
+                }
+            }
+          }
+        )
+        outputDir.set(layout.buildDirectory.dir("generated/thirdPartyNotices/${variant.name}"))
+      }
+    variant.sources.assets?.addGeneratedSourceDirectory(
+      thirdPartyNotices,
+      GenerateThirdPartyNotices::outputDir,
     )
   }
 }

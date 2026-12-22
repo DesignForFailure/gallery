@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Modified by DesignForFailure, 2026: injected LLM memory into system prompt.
+// Modified by DesignForFailure, 2026: injected LLM memory into system prompt; deep-link prompt approval shows the whole prompt and its length.
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
@@ -39,11 +39,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -189,28 +191,58 @@ fun AgentChatScreen(
   val selectedModel = modelManagerUiState.selectedModel
   val modelInitStatus = modelManagerUiState.modelInitializationStatus[selectedModel.name]
 
-  var initialQueryConsumed by remember { mutableStateOf(false) }
-  // A prompt that arrives through a deep link (any app can fire one) is shown to the user and sent
-  // only after they approve it: the agent can run tools.
-  var initialQueryApproved by remember { mutableStateOf(false) }
-  var initialQueryDismissed by remember { mutableStateOf(false) }
-  if (!initialQuery.isNullOrEmpty() && !initialQueryApproved && !initialQueryDismissed) {
-    AlertDialog(
-      onDismissRequest = { initialQueryDismissed = true },
-      title = { Text("Send this prompt?") },
-      text = {
-        Text(
-          "A link asks to send this prompt to the agent:\n\n${initialQuery.take(1000)}" +
-            "\n\nThe agent can use its tools for it. Only send it if you trust where the link came from."
+  // A prompt that arrives through a deep link (any app can fire one) is shown in full, with its
+  // length, and sent only after the user approves exactly that text: the agent can run tools. The
+  // state is keyed on the prompt, so a new link cannot inherit an earlier approval. A prompt over
+  // DeepLinkPrompt.MAX_LENGTH is refused and never reaches the agent.
+  var initialQueryConsumed by remember(initialQuery) { mutableStateOf(false) }
+  var approvedQuery by remember(initialQuery) { mutableStateOf<String?>(null) }
+  var initialQueryDismissed by remember(initialQuery) { mutableStateOf(false) }
+  val promptReview = DeepLinkPrompt.review(initialQuery)
+  if (promptReview != null && approvedQuery == null && !initialQueryDismissed) {
+    when (promptReview) {
+      is DeepLinkPrompt.Review.TooLong ->
+        AlertDialog(
+          onDismissRequest = { initialQueryDismissed = true },
+          title = { Text("Prompt refused") },
+          text = {
+            Text(
+              "A link asked to send a prompt of ${promptReview.length} characters to the agent. " +
+                "The limit is ${DeepLinkPrompt.MAX_LENGTH}. Nothing was sent."
+            )
+          },
+          confirmButton = { Button(onClick = { initialQueryDismissed = true }) { Text("OK") } },
         )
-      },
-      confirmButton = { Button(onClick = { initialQueryApproved = true }) { Text("Send") } },
-      dismissButton = {
-        androidx.compose.material3.TextButton(onClick = { initialQueryDismissed = true }) {
-          Text("Cancel")
-        }
-      },
-    )
+      is DeepLinkPrompt.Review.Approvable ->
+        AlertDialog(
+          onDismissRequest = { initialQueryDismissed = true },
+          title = { Text("Send this prompt?") },
+          text = {
+            Column {
+              Text(
+                "A link asks to send this prompt (${promptReview.length} characters) to the " +
+                  "agent. The agent can use its tools for it. Only send it if you trust where " +
+                  "the link came from. Scroll to read all of it."
+              )
+              Box(modifier = Modifier.padding(top = 8.dp).heightIn(max = 280.dp)) {
+                Text(
+                  DeepLinkPrompt.shownText(promptReview),
+                  modifier = Modifier.verticalScroll(rememberScrollState()),
+                  style = MaterialTheme.typography.bodySmall,
+                )
+              }
+            }
+          },
+          confirmButton = {
+            Button(onClick = { approvedQuery = promptReview.query }) { Text("Send") }
+          },
+          dismissButton = {
+            androidx.compose.material3.TextButton(onClick = { initialQueryDismissed = true }) {
+              Text("Cancel")
+            }
+          },
+        )
+    }
   }
 
   LaunchedEffect(
@@ -218,13 +250,13 @@ fun AgentChatScreen(
     modelInitStatus?.status,
     selectedModel.name,
     initialQuery,
-    initialQueryApproved,
+    approvedQuery,
   ) {
-    // Send the optional initial query to the model if the model is initialized and the initial
-    // query is not consumed yet.
+    // Send the optional initial query to the model if the user approved it, the model is
+    // initialized and the initial query is not consumed yet.
+    val textToSend = DeepLinkPrompt.textToSend(initialQuery, approvedQuery)
     if (
-      !initialQuery.isNullOrEmpty() &&
-        initialQueryApproved &&
+      textToSend != null &&
         !initialQueryConsumed &&
         modelInitStatus?.status == ModelInitializationStatusType.INITIALIZED &&
         !llmChatUiState.isResettingSession
@@ -233,7 +265,7 @@ fun AgentChatScreen(
       sendMessageTrigger =
         SendMessageTrigger(
           model = selectedModel,
-          messages = listOf(ChatMessageText(content = initialQuery, side = ChatSide.USER)),
+          messages = listOf(ChatMessageText(content = textToSend, side = ChatSide.USER)),
         )
     }
   }

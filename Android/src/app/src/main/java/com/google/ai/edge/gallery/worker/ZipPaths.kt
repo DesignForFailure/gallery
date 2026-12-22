@@ -10,8 +10,10 @@ import java.io.IOException
 object ZipPaths {
   /**
    * Returns the file that the archive entry [entryName] extracts to inside [destDir], or throws
-   * [IOException] when the name would leave [destDir] ("../x", absolute paths, symlink tricks in
-   * the existing tree). A zip entry name is attacker-controlled data.
+   * [IOException] when the name would leave [destDir] ("../x", symlink tricks in the existing
+   * tree). An absolute name such as "/etc/passwd" does not throw: it is taken relative to
+   * [destDir] ("destDir/etc/passwd"), so it stays inside. A zip entry name is attacker-controlled
+   * data.
    */
   @Throws(IOException::class)
   fun resolveEntry(destDir: File, entryName: String): File {

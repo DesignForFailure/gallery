@@ -25,6 +25,10 @@ A build works without a Hugging Face application; only sign-in and gated model d
 
 ## Signing
 
+The deep-link scheme of the app is the application id in lower case, so it changes with `application_id` too; notifications scheduled under an old scheme stop opening the app.
+
+The build writes `assets/legal/THIRD_PARTY_NOTICES.txt` from `third_party_notices/` (texts and `manifest.txt`) and copies the LiteRT-LM notice file out of its artifact. When you add a dependency whose POM names an MIT, BSD, CC0 or similar license, `assembleRelease` fails until you add its license file there and a line to `manifest.txt`. The "About and licenses" screen shows the commit the app was built from; it ends in `-dirty` when the working tree had uncommitted changes (for example your own `branding.properties`), and then `SOURCE_OFFER.txt` asks the distributor for those changes too.
+
 Without `Android/src/keystore.properties` the release APK is signed with the Android debug key, which is fine for testing and wrong for distribution. Copy `Android/src/keystore.properties.example` to `keystore.properties`, fill in your own keystore and build again. The file and key files are git-ignored.
 
 ## Build app locally (Hugging Face sign-in)
