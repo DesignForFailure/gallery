@@ -73,6 +73,12 @@ tinygarden/media/04B_03-VT65MRZF.ttf
   Copyright 1999-2003 Yuji Oshimoto (www.04.jp.org), per the font's name table.
   License terms not verified; see LICENSES/LicenseRef-04b03-Unverified.txt .
 
+Tiny Garden art, audio and JavaScript, the .png, .svg, .mp3 and .js files in
+Android/src/app/src/main/assets/tinygarden/
+  No license grant for these files has been verified. Upstream distributes them in an
+  Apache-2.0 repository; their provenance has not been verified. See
+  LICENSES/LicenseRef-tinygarden-Unverified.txt .
+
 Libraries packaged in the APK under MIT, BSD, CC0 and similar licenses, third_party_notices/
   The MCP Kotlin SDK (MIT, Copyright 2024 Anthropic, PBC), Checker Qual (MIT), autolink-java (MIT),
   reactive-streams (CC0) and libyuv (BSD, inside the CameraX native library) have their copyright

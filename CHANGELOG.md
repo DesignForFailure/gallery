@@ -20,6 +20,7 @@ and this project follows Semantic Versioning.
 
 ### Changed
 
+- The Tiny Garden art, audio and JavaScript (`.png`, `.svg`, `.mp3`, `.js` in `Android/src/app/src/main/assets/tinygarden/`) are labelled `LicenseRef-tinygarden-Unverified` in `REUSE.toml` instead of Apache-2.0: their provenance has not been verified. `NOTICE`, `LICENSES/LicenseRef-tinygarden-Unverified.txt` and the "About and licenses" screen say so. No file was removed.
 - The app no longer presents itself as Google's: name, icon, welcome text (no Google Terms of Service or Privacy Policy), README (no Google Play or App Store links) and the release check (this fork's repository).
 - README describes the network use of the app instead of claiming it needs no internet; DEVELOPMENT.md lists the build prerequisites.
 - `read_calendar_events` and `schedule_notification` ask the user before each call. A prompt that arrives through a deep link is shown in full (scrollable, with its length) and sent unchanged after approval; a prompt over 4000 characters is refused (`DeepLinkPrompt`), and the approval is tied to that exact prompt.

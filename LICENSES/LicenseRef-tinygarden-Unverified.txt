@@ -1,0 +1,11 @@
+Tiny Garden art, audio and JavaScript, Android/src/app/src/main/assets/tinygarden/
+(the .png, .svg, .mp3 and .js files; the 04b03 font files there are listed separately).
+
+No license grant for these files has been verified. Upstream
+(google-ai-edge/gallery) distributes them in a repository that is licensed under
+the Apache License, Version 2.0, and this fork received them from there. Where
+they came from, who made them and under what terms has not been verified.
+DesignForFailure does not claim to have checked this and does not license these
+files separately. The label is kept visible so that anyone who reuses the files
+can check their origin first; it is an open item for review before any further
+distribution.
