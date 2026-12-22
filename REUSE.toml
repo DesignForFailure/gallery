@@ -67,6 +67,24 @@ precedence = "closest"
 SPDX-FileCopyrightText = "NONE"
 SPDX-License-Identifier = "CC0-1.0"
 
+[[annotations]]
+path = "third_party_notices/commonmark-java.txt"
+precedence = "closest"
+SPDX-FileCopyrightText = "2015 Atlassian Pty Ltd"
+SPDX-License-Identifier = "BSD-2-Clause"
+
+[[annotations]]
+path = "third_party_notices/slf4j.txt"
+precedence = "closest"
+SPDX-FileCopyrightText = "2004-2022 QOS.ch Sarl (Switzerland)"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "third_party_notices/protobuf.txt"
+precedence = "closest"
+SPDX-FileCopyrightText = "2008 Google Inc."
+SPDX-License-Identifier = "BSD-3-Clause"
+
 # BEGIN GENERATED modified-files block (scripts/check_upstream_licensing.py --fix)
 [[annotations]]
 # Upstream files that the fork changed: upstream license plus the fork's own license.

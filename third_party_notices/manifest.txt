@@ -20,3 +20,6 @@ org.nibor.autolink:autolink | autolink-java.txt | autolink-java (Markdown render
 org.reactivestreams:reactive-streams | reactive-streams.txt
 androidx.camera:camera-core | libyuv.txt | libyuv, which the CameraX native image-processing library (libimage_processing_util_jni.so) includes
 com.google.ai.edge.litertlm:litertlm-android | @THIRD_PARTY_NOTICE.txt | LiteRT-LM-THIRD_PARTY_NOTICE.txt
+org.commonmark:commonmark* | commonmark-java.txt | commonmark-java (Markdown rendering; the POMs inherit the license from the parent POM)
+org.slf4j:slf4j-api | slf4j.txt | SLF4J (the POM inherits the license from the parent POM)
+com.google.protobuf:protobuf-javalite | protobuf.txt | Protocol Buffers runtime (the POM inherits the license from the parent POM)

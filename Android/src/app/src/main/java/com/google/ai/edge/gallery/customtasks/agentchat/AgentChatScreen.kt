@@ -194,7 +194,8 @@ fun AgentChatScreen(
   // A prompt that arrives through a deep link (any app can fire one) is shown in full, with its
   // length, and sent only after the user approves exactly that text: the agent can run tools. The
   // state is keyed on the prompt, so a new link cannot inherit an earlier approval. A prompt over
-  // DeepLinkPrompt.MAX_LENGTH is refused and never reaches the agent.
+  // DeepLinkPrompt.MAX_LENGTH, or one with invisible, reordering or control characters, is refused and
+  // never reaches the agent; runs of blank lines are collapsed before it is shown and sent.
   var initialQueryConsumed by remember(initialQuery) { mutableStateOf(false) }
   var approvedQuery by remember(initialQuery) { mutableStateOf<String?>(null) }
   var initialQueryDismissed by remember(initialQuery) { mutableStateOf(false) }
@@ -213,6 +214,19 @@ fun AgentChatScreen(
           },
           confirmButton = { Button(onClick = { initialQueryDismissed = true }) { Text("OK") } },
         )
+      is DeepLinkPrompt.Review.Refused ->
+        AlertDialog(
+          onDismissRequest = { initialQueryDismissed = true },
+          title = { Text("Prompt refused") },
+          text = {
+            Text(
+              "A link asked to send a prompt that contains text you cannot see as it is sent: " +
+                promptReview.reasons.joinToString("; ") { it.label } +
+                ". Nothing was sent."
+            )
+          },
+          confirmButton = { Button(onClick = { initialQueryDismissed = true }) { Text("OK") } },
+        )
       is DeepLinkPrompt.Review.Approvable ->
         AlertDialog(
           onDismissRequest = { initialQueryDismissed = true },
@@ -220,7 +234,8 @@ fun AgentChatScreen(
           text = {
             Column {
               Text(
-                "A link asks to send this prompt (${promptReview.length} characters) to the " +
+                "A link asks to send this prompt (exactly ${promptReview.length} characters, " +
+                  "shown below as they will be sent) to the " +
                   "agent. The agent can use its tools for it. Only send it if you trust where " +
                   "the link came from. Scroll to read all of it."
               )

@@ -68,6 +68,25 @@ fun readPomLicenseNames(pom: File): List<String> {
   }
 }
 
+// The parent a POM declares as "group:artifact:version", or null.
+fun readPomParent(pom: File): String? {
+  val factory = DocumentBuilderFactory.newInstance()
+  factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+  val parent = factory.newDocumentBuilder().parse(pom).documentElement.childNodes.let { nodes ->
+    (0 until nodes.length).map { nodes.item(it) }.firstOrNull { it.nodeName == "parent" }
+  } ?: return null
+  fun child(name: String) =
+    (0 until parent.childNodes.length)
+      .map { parent.childNodes.item(it) }
+      .firstOrNull { it.nodeName == name }
+      ?.textContent
+      ?.trim()
+  val group = child("groupId")
+  val artifact = child("artifactId")
+  val version = child("version")
+  return if (group != null && artifact != null && version != null) "$group:$artifact:$version" else null
+}
+
 // Runs a git command in the checkout and returns its output, or null when git is unavailable, the
 // build is not in a git checkout or the command fails.
 fun gitOutput(vararg args: String): String? =
@@ -217,6 +236,9 @@ abstract class GenerateThirdPartyNotices : DefaultTask() {
       if (needsNotice.containsMatchIn(names) && ga(coord) !in covered) {
         problems += "$coord is licensed '$names' in its POM and has no entry in third_party_notices/manifest.txt"
       }
+      if (names.startsWith("no license declared")) {
+        logger.warn("Third-party notices: $coord: $names; its notice was not checked.")
+      }
     }
 
     if (problems.isNotEmpty()) {
@@ -345,25 +367,41 @@ androidComponents {
             }
           }
         )
+        // Evaluated when the task runs, not while the build is configured. A license that a POM
+        // does not declare itself is looked up in its parent POMs (up to five levels); when no
+        // license is found, or a parent cannot be read, the line says so.
         pomLicenses.set(
           packagedArtifacts.resolvedArtifacts.map { artifacts ->
             val ids =
               artifacts.mapNotNull { it.id.componentIdentifier as? ModuleComponentIdentifier }.distinct()
-            if (ids.isEmpty()) {
-              emptyList()
-            } else {
+            fun pomOf(group: String, module: String, version: String): File? =
               moduleDependencies
                 .createArtifactResolutionQuery()
-                .forComponents(ids)
+                .forModule(group, module, version)
                 .withArtifacts(MavenModule::class.java, MavenPomArtifact::class.java)
                 .execute()
                 .resolvedComponents
-                .flatMap { component ->
-                  val id = component.id as ModuleComponentIdentifier
-                  component.getArtifacts(MavenPomArtifact::class.java).filterIsInstance<ResolvedArtifactResult>().map {
-                    "${id.group}:${id.module}:${id.version}|" + readPomLicenseNames(it.file).joinToString("; ")
-                  }
+                .flatMap { it.getArtifacts(MavenPomArtifact::class.java) }
+                .filterIsInstance<ResolvedArtifactResult>()
+                .firstOrNull()
+                ?.file
+            ids.map { id ->
+              var pom = pomOf(id.group, id.module, id.version)
+              var names = pom?.let { readPomLicenseNames(it) }.orEmpty()
+              var note = ""
+              var depth = 0
+              while (pom != null && names.isEmpty() && depth < 5) {
+                val parent = readPomParent(pom)?.split(":") ?: break
+                pom = pomOf(parent[0], parent[1], parent[2])
+                if (pom == null) {
+                  note = "no license declared; parent POM ${parent.joinToString(":")} could not be read"
+                  break
                 }
+                names = readPomLicenseNames(pom)
+                depth++
+              }
+              if (names.isEmpty() && note.isEmpty()) note = "no license declared in its POM or its parents"
+              "${id.group}:${id.module}:${id.version}|" + names.joinToString("; ").ifEmpty { note }
             }
           }
         )
