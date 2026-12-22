@@ -38,6 +38,26 @@ class DeepLinkWhiteSpaceTest {
   }
 
   @Test
+  fun aMarkWithNoBaseIsRefused() {
+    val m = DeepLinkPrompt.Reason.MARK_ON_SPACE
+    assertTrue(m in refusedFor(acute + "abc"))
+    assertTrue(m in refusedFor("abc\n" + acute + "def"))
+    // A joiner or zero-width space does not make a base: after one with nothing visible before it, no base.
+    assertTrue(refusedFor("\u200B" + acute + "abc").isNotEmpty())
+    assertTrue(m in refusedFor("\n\u200D" + acute + "b"))
+    assertTrue(refusedFor("a\u200D" + acute + "b").isNotEmpty())
+    // A mark after a variation selector, other than the keycap, too.
+    assertTrue(m in refusedFor("\u2764\uFE0F" + acute))
+  }
+
+  @Test
+  fun keycapsAndAccentedLettersStayAccepted() {
+    assertEquals("1\uFE0F\u20E3", accepted("1\uFE0F\u20E3"))
+    assertEquals("#\uFE0F\u20E3 x", accepted("#\uFE0F\u20E3 x"))
+    assertEquals("a\u0301\u0302 b", accepted("a\u0301\u0302 b"))
+  }
+
+  @Test
   fun marksOnVisibleBasesStayAccepted() {
     assertEquals("e\u0301 caf\u00E9 a\u0301", accepted("e\u0301 caf\u00E9 a\u0301"))
   }

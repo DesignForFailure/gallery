@@ -46,7 +46,7 @@ refused instead).
 
 Two refusals complete this:
 
-* A nonspacing or enclosing mark whose base is a white-space character (or a line break) is refused with
+* A nonspacing or enclosing mark with no visible base (at the start of the prompt, after white space or a line break, with only a joiner or zero-width space before it, or after a variation selector other than the keycap U+20E3 after U+FE0F) is refused with
   the reason "combining marks on white space (a mark needs a visible base)". A mark on a space draws on
   nothing, and a run of spaces each carrying a mark was a way to make a prompt wrap into many screen lines.
   A zero-width joiner or space between the base and the mark does not change the base.

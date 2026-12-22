@@ -167,6 +167,7 @@ object DeepLinkPrompt {
     var contextual = false
     var marks = 0
     var base = -1
+    var prev = -1
     var i = 0
     while (i < text.length) {
       val cp = text.codePointAt(i)
@@ -175,12 +176,22 @@ object DeepLinkPrompt {
       // A run of marks is not broken by a joiner or a zero-width space: only a base ends it.
       if (isStackedMark(cp)) {
         if (++marks > MAX_MARKS) found.add(Reason.TOO_MANY_MARKS)
-        // A mark on white space (or on a line break) draws on nothing that can be seen.
-        if (base >= 0 && isSpaceLike(base)) found.add(Reason.MARK_ON_SPACE)
+        // A mark needs a visible base: none (start of the prompt), white space or a line break,
+        // or only a joiner or zero-width space before it (a joiner does not make a base: the
+        // base is the last code point before it), or a variation selector (except the keycap
+        // U+20E3 after U+FE0F) in front of it draws on nothing that can be seen.
+        if (isVariationSelector(cp)) {
+          if (base >= 0 && isSpaceLike(base)) found.add(Reason.MARK_ON_SPACE)
+        } else if (
+          base < 0 || isSpaceLike(base) || (isVariationSelector(prev) && cp != 0x20E3)
+        ) {
+          found.add(Reason.MARK_ON_SPACE)
+        }
       } else if (!JoiningCharacters.isInvisibleJoining(cp)) {
         marks = 0
         base = cp
       }
+      prev = cp
       i += Character.charCount(cp)
     }
     if (!contextual) return Inspection(found, 0)
@@ -191,6 +202,9 @@ object DeepLinkPrompt {
 
   /** Every reason the prompt cannot be shown as it is sent; empty when it is fully visible. */
   fun invisibleReasons(text: String): Set<Reason> = inspect(text).reasons
+
+  private fun isVariationSelector(cp: Int): Boolean =
+    cp in 0xFE00..0xFE0F || cp in 0x180B..0x180D || cp == 0x180F
 
   private fun isStackedMark(cp: Int): Boolean {
     val type = UCharacter.getType(cp)
