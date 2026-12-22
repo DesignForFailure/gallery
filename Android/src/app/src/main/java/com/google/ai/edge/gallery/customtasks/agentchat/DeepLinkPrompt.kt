@@ -21,14 +21,19 @@ import android.icu.lang.UProperty
  * means, so the person is told and nothing reaches the agent. The only changes made to an accepted
  * prompt are (1) collapsing every run of two or more blank lines to one blank line, where a line is
  * blank when every code point in it is white space (spaces, tabs, no-break and ideographic spaces and
- * every other space separator), and (2) collapsing a run of more than [MAX_SPACE_RUN] white-space
- * characters inside a line to one ordinary space. Both are done before the prompt is shown, so the
+ * every other space separator), and (2) collapsing runs of white space inside a line: a run of more
+ * than one non-ASCII space character becomes one ordinary space (except two ideographic spaces at the
+ * start of a line, the Chinese paragraph indent), and a run of more than [MAX_SPACE_RUN] white-space
+ * characters of any kind becomes one ordinary space. Both are done before the prompt is shown, so the
  * dialog, the counts and the text sent are all the collapsed text. Line and paragraph separators and
  * the other line-break controls (U+000B, U+000C, U+000D, U+0085, U+2028, U+2029) are refused, not
  * treated as blank lines: some renderers break lines at them, so they must not hide anywhere.
  *
  * Text made only of marks is refused as well: more than [MAX_MARKS] consecutive nonspacing or
- * enclosing marks (Unicode categories Mn and Me) draw over the text around them.
+ * enclosing marks (Unicode categories Mn and Me) draw over the text around them, and so is a mark
+ * whose base is a white-space character (a mark needs a visible base). A prompt longer than
+ * [WHITE_SPACE_MIN_LENGTH] characters in which white space other than single ASCII spaces and line
+ * breaks makes up more than a quarter of the characters is refused too.
  *
  * Characters with no visible effect are removed, never sent: a ZWNJ between two Arabic-script
  * letters where it changes nothing on screen (Persian kar-ZWNJ-ha) and a zero-width space between
@@ -50,6 +55,12 @@ object DeepLinkPrompt {
    * ideographic spaces at the start of a Chinese paragraph). A longer run becomes one space.
    */
   const val MAX_SPACE_RUN = 8
+
+  /** A prompt of at most this many characters is not checked for its share of unusual white space. */
+  const val WHITE_SPACE_MIN_LENGTH = 200
+
+  /** The Chinese paragraph indent: two ideographic spaces at the start of a line are kept. */
+  private const val IDEOGRAPHIC_SPACE = 0x3000
 
   /**
    * Most consecutive nonspacing or enclosing marks accepted after one base. The longest runs in
@@ -76,6 +87,8 @@ object DeepLinkPrompt {
     TOO_MANY_JOINERS("too many joining characters"),
     TOO_MANY_REMOVED("too many invisible formatting characters with no effect"),
     TOO_MANY_MARKS("more than $MAX_MARKS combining marks stacked on one character (they draw over the text around them)"),
+    MARK_ON_SPACE("combining marks on white space (a mark needs a visible base)"),
+    TOO_MUCH_WHITE_SPACE("too much white space other than ordinary spaces"),
   }
 
   /** What the user is asked about, or null when the link carries no prompt. */
@@ -153,6 +166,7 @@ object DeepLinkPrompt {
     val found = linkedSetOf<Reason>()
     var contextual = false
     var marks = 0
+    var base = -1
     var i = 0
     while (i < text.length) {
       val cp = text.codePointAt(i)
@@ -161,8 +175,11 @@ object DeepLinkPrompt {
       // A run of marks is not broken by a joiner or a zero-width space: only a base ends it.
       if (isStackedMark(cp)) {
         if (++marks > MAX_MARKS) found.add(Reason.TOO_MANY_MARKS)
+        // A mark on white space (or on a line break) draws on nothing that can be seen.
+        if (base >= 0 && isSpaceLike(base)) found.add(Reason.MARK_ON_SPACE)
       } else if (!JoiningCharacters.isInvisibleJoining(cp)) {
         marks = 0
+        base = cp
       }
       i += Character.charCount(cp)
     }
@@ -202,7 +219,11 @@ object DeepLinkPrompt {
   private fun isCollapsibleSpace(cp: Int): Boolean =
     cp != '\n'.code && isSpaceLike(cp) && reasonFor(cp) == null
 
-  /** Number of lines in [text]: one more than its line feeds. */
+  /**
+   * Number of lines in [text]: one more than its line feeds. Lines that are long wrap into more
+   * on screen, and how many depends on the screen, so the dialog states characters first and does
+   * not claim more than this.
+   */
   fun lineCount(text: String): Int = 1 + text.count { it == '\n' }
 
   /**
@@ -238,46 +259,105 @@ object DeepLinkPrompt {
     return out.joinToString("\n")
   }
 
-  /** Replaces each run of more than [MAX_SPACE_RUN] collapsible white-space code points by one space. */
+  /**
+   * Collapses white-space runs inside one line, in two steps. (1) A run of more than one non-ASCII
+   * space character becomes one ordinary space; a single one stays (a narrow no-break space before a
+   * French colon), and so do two ideographic spaces at the very start of the line (the Chinese
+   * paragraph indent). (2) A run of more than [MAX_SPACE_RUN] collapsible white-space characters,
+   * ASCII or not, becomes one ordinary space. Linear in the length of the line.
+   */
   private fun collapseSpaceRuns(line: String): String {
-    var longRun = false
+    var needed = false
     var run = 0
     var k = 0
     while (k < line.length) {
       val cp = line.codePointAt(k)
       run = if (isCollapsibleSpace(cp)) run + 1 else 0
-      if (run > MAX_SPACE_RUN) {
-        longRun = true
+      if (run > MAX_SPACE_RUN || (run > 1 && cp > 0x7F)) {
+        needed = true
         break
       }
       k += Character.charCount(cp)
     }
-    if (!longRun) return line
-    val sb = StringBuilder(line.length)
+    if (!needed) return line
+    val points = line.codePoints().toArray()
+    // Step 1: runs of non-ASCII spaces.
+    val first = StringBuilder(line.length)
+    var i = 0
+    while (i < points.size) {
+      if (isNonAsciiSpace(points[i])) {
+        var j = i
+        while (j < points.size && isNonAsciiSpace(points[j])) j++
+        val indent = i == 0 && j == 2 && points[0] == IDEOGRAPHIC_SPACE && points[1] == IDEOGRAPHIC_SPACE
+        if (j - i == 1 || indent) {
+          for (m in i until j) first.appendCodePoint(points[m])
+        } else {
+          first.append(' ')
+        }
+        i = j
+      } else {
+        first.appendCodePoint(points[i])
+        i++
+      }
+    }
+    // Step 2: any run of more than MAX_SPACE_RUN collapsible white-space characters.
+    val text = first.toString()
+    val sb = StringBuilder(text.length)
     var runStart = -1
     var runLength = 0
-    var i = 0
-    while (i < line.length) {
-      val cp = line.codePointAt(i)
-      val n = Character.charCount(cp)
+    var n = 0
+    while (n < text.length) {
+      val cp = text.codePointAt(n)
+      val width = Character.charCount(cp)
       if (isCollapsibleSpace(cp)) {
-        if (runStart < 0) runStart = i
+        if (runStart < 0) runStart = n
         runLength++
       } else {
-        flushRun(sb, line, runStart, i, runLength)
+        flushRun(sb, text, runStart, n, runLength)
         runStart = -1
         runLength = 0
         sb.appendCodePoint(cp)
       }
-      i += n
+      n += width
     }
-    flushRun(sb, line, runStart, line.length, runLength)
+    flushRun(sb, text, runStart, text.length, runLength)
     return sb.toString()
   }
+
+  private fun isNonAsciiSpace(cp: Int): Boolean = cp > 0x7F && isCollapsibleSpace(cp)
 
   private fun flushRun(sb: StringBuilder, line: String, start: Int, end: Int, length: Int) {
     if (start < 0) return
     if (length > MAX_SPACE_RUN) sb.append(' ') else sb.append(line, start, end)
+  }
+
+  /**
+   * True when white space other than single ASCII spaces and line breaks (a tab, a run of two or more
+   * ASCII spaces, or any non-ASCII space) is more than a quarter of the code points of [text] and
+   * [text] is longer than [WHITE_SPACE_MIN_LENGTH]. Such text is mostly padding.
+   */
+  private fun tooMuchWhiteSpace(text: String): Boolean {
+    var total = 0
+    var unusual = 0
+    var asciiRun = 0
+    var i = 0
+    fun endRun() {
+      if (asciiRun > 1) unusual += asciiRun
+      asciiRun = 0
+    }
+    while (i < text.length) {
+      val cp = text.codePointAt(i)
+      total++
+      if (cp == ' '.code) {
+        asciiRun++
+      } else {
+        endRun()
+        if (cp != '\n'.code && isSpaceLike(cp)) unusual++
+      }
+      i += Character.charCount(cp)
+    }
+    endRun()
+    return total > WHITE_SPACE_MIN_LENGTH && unusual * 4 > total
   }
 
   /** True when the text holds nothing but line feeds and collapsible white space. */
@@ -319,6 +399,7 @@ object DeepLinkPrompt {
     val inspection = inspect(collapsed)
     val reasons = inspection.reasons.toMutableSet()
     if (tooManyRemoved(cleaned.removed, collapsed)) reasons.add(Reason.TOO_MANY_REMOVED)
+    if (tooMuchWhiteSpace(collapsed)) reasons.add(Reason.TOO_MUCH_WHITE_SPACE)
     if (reasons.isNotEmpty()) return Review.Refused(query, reasons)
     return when {
       collapsed.isBlankText() -> null

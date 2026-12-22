@@ -11,9 +11,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The approval dialog states the length of the prompt (characters and lines) next to the Send
- * button, so visible filler (thousands of short lines) cannot push the real text out of sight
- * without the reader being told how much there is.
+ * The approval dialog states the length of the prompt (characters, then lines as line breaks plus
+ * one) next to the Send button, so visible filler (thousands of short lines), which cannot be
+ * prevented, does not go unmentioned: the reader is told how much there is.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [31])

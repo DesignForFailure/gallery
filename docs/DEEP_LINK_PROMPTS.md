@@ -5,11 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 # Deep-link prompts: what is accepted and why
 
 A link can carry a prompt for the agent (any app can fire one). The approval dialog shows the whole
-prompt in a scrollable box, and under it the number of characters and lines and, when the prompt does
-not fit in the box, a plain "scroll to read all of it" note; above the box, when there are any, the
-number of joining characters and, when characters with no visible effect were removed, how many. The text sent is the text shown. Code: `DeepLinkPrompt.kt`,
-`JoiningCharacters.kt`. Tests: `DeepLinkPromptTest`, `DeepLinkDisplayTest`, `DeepLinkDialogCountTest`,
-`DeepLinkScriptJoinersTest`, `JoiningCharactersTest`.
+prompt in a scrollable box. Under the box is a footer that always has its full height: the length of the
+prompt ("N characters, M lines"), a note "This prompt does not fit in the box. Scroll to read all of it."
+whenever the text is taller than the box, and the Send and Cancel buttons. Above the box, when there are any,
+the number of joining characters and, when characters with no visible effect were removed, how many. The
+text sent is the text shown. Code: `DeepLinkPrompt.kt`, `JoiningCharacters.kt`,
+`DeepLinkApprovalDialog.kt`. Tests: `DeepLinkPromptTest`, `DeepLinkDisplayTest`, `DeepLinkDialogCountTest`,
+`DeepLinkWhiteSpaceTest`, `DeepLinkApprovalDialogTest`, `DeepLinkScriptJoinersTest`, `JoiningCharactersTest`.
 
 ## Refused outright
 
@@ -17,8 +19,9 @@ Bidirectional controls and isolates, every other format (Cf) character (except t
 below), Unicode tag characters outside the three flags below, private-use and unassigned code points,
 unpaired surrogates, controls other than newline and tab (this includes U+000B, U+000C, U+000D and
 U+0085), line and paragraph separators (U+2028, U+2029), invisible filler letters, variation selectors
-other than U+FE0E and U+FE0F, U+FE0E and U+FE0F anywhere outside the rule below, and more than 8
-consecutive nonspacing or enclosing marks (see "Stacked marks"). Refusal, not stripping: the person is
+other than U+FE0E and U+FE0F, U+FE0E and U+FE0F anywhere outside the rule below, more than 8
+consecutive nonspacing or enclosing marks and any such mark whose base is white space (see "Stacked
+marks"), and a longer prompt that is mostly unusual white space (see "White space"). Refusal, not stripping: the person is
 told the reason, nothing is sent. The line-break controls are refused rather than read as line breaks
 because renderers differ on them; refusing them keeps every blank line a plain line feed.
 
@@ -32,30 +35,55 @@ refused instead).
 * A line is blank when every code point in it is white space. Every run of two or more blank lines
   becomes one empty line. (Before this change only spaces and tabs counted, so about 1,950 lines each
   holding one no-break or ideographic space pushed the real text far below the visible part of the dialog.)
-* A run of more than 8 white-space characters inside a line becomes one ordinary space. Runs of up to 8
-  are kept: indentation, alignment, a pair of ideographic spaces at the start of a Chinese paragraph.
-  A single U+202F narrow no-break space (French thousands separators and guillemets, Mongolian suffixes)
-  is a run of one and stays. Collapsing was chosen over refusing non-ASCII spaces because those spaces
-  are ordinary typography in French, Mongolian, Chinese, Japanese and many other languages.
+* A run of more than one non-ASCII space character inside a line (no-break, ideographic, en, em, narrow
+  no-break and the other space separators) becomes one ordinary space. Two ideographic spaces at the very
+  start of a line (the Chinese paragraph indent) and a single non-ASCII space (a narrow no-break space
+  before a French colon, in Mongolian suffixes) stay. Collapsing was chosen over refusing non-ASCII spaces
+  because those spaces are ordinary typography in French, Mongolian, Chinese, Japanese and many other
+  languages.
+* A run of more than 8 white-space characters of any kind (ASCII spaces and tabs included) becomes one
+  ordinary space. Runs of up to 8 are kept: indentation and alignment.
+
+Two refusals complete this:
+
+* A nonspacing or enclosing mark whose base is a white-space character (or a line break) is refused with
+  the reason "combining marks on white space (a mark needs a visible base)". A mark on a space draws on
+  nothing, and a run of spaces each carrying a mark was a way to make a prompt wrap into many screen lines.
+  A zero-width joiner or space between the base and the mark does not change the base.
+* A prompt longer than 200 characters in which white space other than single ASCII spaces and line breaks
+  (tabs, runs of two or more ASCII spaces, every non-ASCII space) makes up more than a quarter of the
+  characters is refused ("too much white space other than ordinary spaces"). Normal prose, code with
+  ordinary indentation and French typography stay far below that; padding does not.
 
 What is shown is the collapsed text, its counts are the collapsed text's, and exactly that text is sent.
 
-## Visible filler and the length of the prompt
+## Visible filler, the length of the prompt and the layout of the dialog
 
-The box shows at most 280 dp and scrolls (no scroll bar is drawn). A prompt padded with visible
-characters, for example 2,000 lines holding one dot each, is not refused: it can be read, and the text
-before the payload is all there. To make sure a reader cannot approve without being told how long it is,
-the dialog says, next to the Send button, "N characters, M lines", and adds "This prompt does not fit in
-the box: scroll to read all of it." whenever the text is taller than the box (before the box has been
-measured the note is shown too). The same counts are in the text above the box. Nothing forces a person
-to scroll; the dialog tells them.
+A prompt padded with visible characters, for example 2,000 lines holding one dot each, is not refused: it
+can be read, and the text before the payload is all there. Nothing can prevent visible filler; the dialog
+makes sure the reader is told. The dialog says "N characters, M lines" in the footer, always, with the
+characters first: M is the number of line breaks plus one, and a long line wraps into more lines on the
+screen, a number that depends on the screen and that the dialog does not claim. When the text is taller
+than the box, the footer adds "This prompt does not fit in the box. Scroll to read all of it." The note
+follows the real overflow state of the box's scroll container, not a character count (before the box has
+been measured the note is shown too). Nothing forces a person to scroll.
+
+Layout, so that the note cannot be clipped: the header (title, text, notes) and the footer (length line,
+note, buttons) always have their full height. The prompt box takes the remaining height, scrolls, and is
+never shorter than three lines of text (or the whole prompt, when it is shorter). When the window cannot hold
+that minimum box plus the header and the footer (a phone in landscape, a small screen, a large font), the
+whole dialog content scrolls instead, with the length line, the note and the buttons at its end: the note
+is before Send in that scroll, so it is never out of sight while Send is in sight. `DeepLinkApprovalDialogTest`
+lays out the real dialog at 320x480 portrait, a phone in portrait and landscape, a small landscape screen
+and the largest display size, at font scales 1.0, 1.3 and 2.0, and checks this.
 
 ## Stacked marks
 
 More than 8 consecutive nonspacing (Mn) or enclosing (Me) marks, counted from the code point after a
 base up to the next code point that is not a mark, a ZWJ, a ZWNJ or a ZWSP, are refused with the reason
 "more than 8 combining marks stacked on one character". A joiner or zero-width space does not restart the
-count. Spacing marks (Mc) are not counted: they take up room of their own.
+count. Spacing marks (Mc) are not counted: they take up room of their own. A mark needs a visible base: a
+nonspacing or enclosing mark after white space or a line break is refused (see "White space").
 
 Why 8: the longest runs found in real text (marks counted as above):
 
@@ -102,7 +130,8 @@ display and sending (so what is shown is exactly what is sent):
   ha, seda + ZWNJ + ha; Urdu be + ZWNJ + shumar). The word is shown and sent without it. Where the strict
   context holds (mi + ZWNJ + khaham, ketab + ZWNJ + ha) the ZWNJ changes the shape and stays.
 * A ZWSP (U+200B) between two letters of the same one of Khmer, Thai, Lao or Burmese (Myanmar), or after a
-  mark of that script and before a letter of it: it only hints at line breaks.
+  mark of that script and before a letter of it: it hints at line breaks. After a Khmer coeng or a Myanmar
+  virama or asat it can also separate a cluster; see "Known limits" for that case.
 
 Nothing else is ever removed: in every other script, position or beside digits, Latin, white space,
 punctuation, at either end of the prompt, doubled, or between two scripts, a ZWNJ or ZWSP is refused as
@@ -181,11 +210,28 @@ under the Unicode terms of use (`Unicode-DFS-2016`, `LICENSES/Unicode-DFS-2016.t
   Arabic-script letter and the Khmer, Thai, Lao and Burmese ZWSP add no hidden capacity: they are removed
   before the prompt is shown. Measured accepted examples: 64 chains of 5 emoji with 256 ZWJ; 256 x emoji +
   U+FE0F; 16 flags.
-* White space: no more than one blank line in a row and no run of more than 8 white-space characters
-  inside a line, whatever the space characters are, so white-space padding cannot push the real text out
-  of the visible part of the dialog (the 4,000-character limit and the line-by-line collapse bound it).
+* White space: no more than one blank line in a row; no run of more than one non-ASCII space (except the
+  two-space ideographic indent at the start of a line); no run of more than 8 white-space characters of
+  any kind; no mark on white space; and no long prompt that is mostly unusual white space. Padding is
+  therefore collapsed or refused. What is left is bounded by the 4,000-character limit, but it is not
+  nothing: up to a quarter of a long prompt can still be white space, and ASCII spaces are kept in runs of
+  up to 8. The dialog always states the length and, when the text overflows the box, tells the reader to
+  scroll; it does not claim that the real text is in the visible part.
 * Marks: at most 8 per base character, so 4,000 characters can hold roughly 440 stacks of 8.
 * Visible filler: a 4,000-character prompt can still hold about 2,000 short lines (for example a dot per
-  line). It is shown in full and the dialog gives the character and line counts and the "scroll" note, but a
-  person has to scroll to read it; nothing forces them to.
+  line), and visible characters cannot be told from filler. It is shown in full and the dialog gives the
+  character and line counts and the "scroll" note, which cannot be clipped, but a person has to scroll to
+  read it; nothing forces them to. This cannot be prevented.
 * Look-alike letters (homoglyphs) and the model's reaction to unreadable text: not addressed.
+
+## Known limits (they fail safe)
+
+* A ZWSP after a Khmer coeng or a Myanmar kinzi (a virama or asat) and before a letter of the script is
+  removed like any other no-effect ZWSP, but there the ZWSP does separate the cluster: with it the coeng
+  stands alone, without it the letter forms a subscript conjunct. The conjunct is what is shown and what is
+  sent, so nothing is hidden, but the removal changes how that text looks. Real text does not contain
+  virama + ZWSP + consonant. Not changed in this round.
+* In the ratio that limits removals (at most one removed character per four visible ones) combining marks
+  count as visible characters, so a base with three marks and a ZWNJ, repeated, can be accepted with one
+  removal per four code points. Removed characters are never sent; this only means the ratio is looser than
+  it reads. Not changed in this round.
