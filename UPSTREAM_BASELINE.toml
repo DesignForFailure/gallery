@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 DesignForFailure
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# The upstream state this fork is compared against by scripts/check_upstream_licensing.py.
+# Compared by file content (git blob hashes), not by history: this fork's history has diverged
+# from upstream's although the content differs in very few files.
+#
+# After merging from upstream: set `commit` to the upstream commit you merged (a full 40-character
+# hash), run `python3 scripts/check_upstream_licensing.py --fix`, review the diff of REUSE.toml,
+# add a "Modified by" line to any newly modified file, then run the script without --fix.
+# See the README, "After merging from upstream".
+
+repository = "https://github.com/google-ai-edge/gallery"
+commit = "0a346e4072b742fc70b5b9b0d8962a4bf7e4737f"
+
+upstream_license = "Apache-2.0"
+owner_license = "AGPL-3.0-or-later"
+owner_name = "DesignForFailure"
+
+# REUSE-IgnoreStart
+# Copyright holders of the generated "modified upstream files" block in REUSE.toml.
+# REUSE-IgnoreEnd
+modified_copyright = ["Google LLC", "2026 DesignForFailure"]
+
+# Apache-2.0 section 4(b): modified files carry a prominent notice that they were changed.
+modified_notice = "required"
+
+# Files the check does not classify. License texts (LICENSE, LICENSE-*, LICENSES/) are always skipped.
+exempt = []

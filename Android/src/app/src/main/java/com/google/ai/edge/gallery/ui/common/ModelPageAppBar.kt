@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: added thinking mode toggle button.
 
 package com.google.ai.edge.gallery.ui.common
 

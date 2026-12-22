@@ -1,0 +1,74 @@
+This fork of Google AI Edge Gallery
+===================================
+
+Forked from https://github.com/google-ai-edge/gallery
+
+Upstream: Google AI Edge Gallery
+Copyright Google LLC and the upstream contributors
+Licensed under the Apache License, Version 2.0. The upstream license text is
+kept unchanged in LICENSE-APACHE-2.0 and LICENSES/Apache-2.0.txt.
+
+Upstream has no NOTICE file of its own, so nothing is carried over from one.
+The Apache License does not grant any right to use Google's trade names,
+trademarks, service marks or product names, including the name "Google AI Edge
+Gallery" and its logos and launcher icons (Apache-2.0 section 6).
+
+What this fork changed (general terms)
+--------------------------------------
+
+Copyright 2026 DesignForFailure. The changes are by DesignForFailure, with
+Claude (Anthropic) as co-author. They add a persistent global "LLM memory"
+setting that is injected into the system instruction of LLM chats, and a
+thinking-mode toggle that no longer forces a model re-initialization. They
+touch the files listed as modified in REUSE.toml (each of those files carries
+a "Modified by" line under its original header) and add a unit test
+(SystemPromptHelperTest.kt) and a planning document (roadmap.md).
+
+License of this fork
+--------------------
+
+From the change that added this file, the fork as a whole is distributed under
+the GNU Affero General Public License, version 3 or (at your option) any later
+version (LICENSE). Portions that come from upstream stay available under
+upstream's Apache-2.0 license. Versions of this fork's changes published before
+that change were published under upstream's license (Apache-2.0) and remain
+available under it.
+
+Additional permission (GNU AGPL version 3, section 7)
+-----------------------------------------------------
+
+If you modify this Program, or any covered work, by linking or combining it
+with Google Play services, Firebase, ML Kit or LiteRT libraries (or a modified
+version of those libraries), containing parts covered by the terms of their
+respective Google licenses, DesignForFailure grants you additional permission
+to convey the resulting work. Corresponding Source for a non-source form of
+such a combination need not include the source code for the parts of those
+libraries used, but must include the Corresponding Source of the covered work.
+
+This permission is granted only by DesignForFailure and only for the parts of
+this fork that DesignForFailure licenses under the AGPL (Copyright 2026
+DesignForFailure). It is not added to Google's files and does not change the
+Apache License, Version 2.0 terms of the code that comes from upstream, which
+remain as stated in LICENSE-APACHE-2.0. It does not license the Google
+libraries themselves; those stay under their own terms. If you convey a
+modified version, you may remove this permission from your version.
+
+Third-party material bundled in this repository
+-----------------------------------------------
+
+Piano samples, skills/featured/virtual-piano/assets/assets/*.mp3
+  From https://github.com/fuhton/piano-mp3 , MIT License,
+  Copyright 2017 Nicholas Smith (as stated in that repository's license).
+  Permission notice: LICENSES/MIT.txt .
+
+Nunito typeface, Android/src/app/src/main/res/font/nunito_*.ttf
+  Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito),
+  SIL Open Font License, Version 1.1 (LICENSES/OFL-1.1.txt).
+
+04b03 pixel font, Android/src/app/src/main/assets/tinygarden/04B_03.ttf and
+tinygarden/media/04B_03-VT65MRZF.ttf
+  Copyright 1999-2003 Yuji Oshimoto (www.04.jp.org), per the font's name table.
+  License terms not verified; see LICENSES/LicenseRef-04b03-Unverified.txt .
+
+Gradle wrapper, Android/src/gradlew, gradlew.bat, gradle/wrapper/gradle-wrapper.jar
+  Copyright 2015 the original author or authors (Gradle), Apache-2.0.

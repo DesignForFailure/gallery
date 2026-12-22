@@ -1,0 +1,9 @@
+04b03 pixel font (04B_03.ttf), by Yuji Oshimoto (www.04.jp.org).
+
+The font's own name table says "1999-2003 / yuji oshimoto". No license text
+accompanies the font in this repository, and its license terms have not been
+verified. The rights in this font are reserved by its author unless he has
+granted otherwise. DesignForFailure does not own it and does not license it.
+This font is not covered by the AGPL-3.0-or-later or Apache-2.0 grants for this
+repository. It is listed here so the gap is visible; it is an open item for
+review before any further distribution.

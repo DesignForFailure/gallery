@@ -1,0 +1,66 @@
+# SPDX-FileCopyrightText: 2026 DesignForFailure
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Licensing for files that cannot carry a comment, and for third-party material.
+# NOTICE holds an additional permission under AGPL-3.0 section 7 (linking with Google Play services, Firebase, ML Kit and LiteRT); it covers only the AGPL parts, not the Apache-2.0 upstream code.
+# Everything else states its copyright and license in its own first lines.
+version = 1
+
+[[annotations]]
+path = "**"
+precedence = "closest"
+SPDX-FileCopyrightText = "Google LLC and the google-ai-edge/gallery contributors"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "Android/src/gradle/wrapper/gradle-wrapper.jar"
+precedence = "closest"
+SPDX-FileCopyrightText = "the original author or authors of the Gradle wrapper"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["Android/src/app/src/main/assets/tinygarden/04B_03.ttf", "Android/src/app/src/main/assets/tinygarden/media/04B_03-VT65MRZF.ttf"]
+precedence = "closest"
+SPDX-FileCopyrightText = "1999-2003 Yuji Oshimoto"
+SPDX-License-Identifier = "LicenseRef-04b03-Unverified"
+
+[[annotations]]
+path = "Android/src/app/src/main/res/font/nunito_*.ttf"
+precedence = "closest"
+SPDX-FileCopyrightText = "2014 The Nunito Project Authors"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = "skills/featured/virtual-piano/assets/assets/*.mp3"
+precedence = "closest"
+SPDX-FileCopyrightText = "2017 Nicholas Smith"
+SPDX-License-Identifier = "MIT"
+
+# BEGIN GENERATED modified-files block (scripts/check_upstream_licensing.py --fix)
+[[annotations]]
+# Upstream files that the fork changed: upstream license plus the fork's own license.
+# Rewritten by --fix from the comparison with the baseline commit. Do not edit by hand.
+path = [
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/common/SystemPromptHelper.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/customtasks/agentchat/AgentChatScreen.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/data/Config.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/data/DataStoreRepository.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/common/ModelPageAppBar.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/home/SettingsDialog.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/llmchat/LlmChatScreen.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/llmchat/LlmChatViewModel.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/modelmanager/ModelManagerViewModel.kt",
+  "Android/src/app/src/main/proto/settings.proto",
+  "Android/src/app/src/main/res/values/strings.xml",
+  "README.md",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["Google LLC", "2026 DesignForFailure"]
+SPDX-License-Identifier = "Apache-2.0 AND AGPL-3.0-or-later"
+# END GENERATED modified-files block
+
+[[annotations]]
+path = ["NOTICE", "CLAUDE.md"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 DesignForFailure"
+SPDX-License-Identifier = "AGPL-3.0-or-later"

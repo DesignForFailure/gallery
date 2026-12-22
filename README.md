@@ -1,6 +1,7 @@
+<!-- Modified by DesignForFailure, 2026: license badge and license section. -->
 # Google AI Edge Gallery ✨
 
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-AGPL--3.0--or--later%20AND%20Apache--2.0-blue.svg)](LICENSE)
 [![GitHub release (latest by date)](https://img.shields.io/github/v/release/google-ai-edge/gallery)](https://github.com/google-ai-edge/gallery/releases)
 
 **Explore, Experience, and Evaluate the Future of On-Device Generative AI with Google AI Edge.**
@@ -77,7 +78,36 @@ This is an **experimental Beta release**, and your input is crucial!
 
 ## 📄 License
 
-Licensed under the Apache License, Version 2.0. See the [LICENSE](LICENSE) file for details.
+This repository is a fork of [google-ai-edge/gallery](https://github.com/google-ai-edge/gallery) and is distributed under two sets of terms that apply to different parts.
+
+Copyright 2026 DesignForFailure (changes and additions made in this fork).
+Copyright Google LLC and the upstream contributors (everything that comes from upstream).
+
+The fork as a whole is licensed under the GNU Affero General Public License, version 3 or (at your option) any later version.
+
+SPDX license expression: AGPL-3.0-or-later AND Apache-2.0
+
+The portions that come from upstream unchanged remain available under the Apache License, Version 2.0, with their original copyright and license notices. Files the fork added are AGPL-3.0-or-later. Upstream files the fork modified are under both licenses and carry a "Modified by" line below their original header. A few bundled assets (the piano samples, the Nunito fonts, the 04b03 font) have their own terms.
+
+*   [LICENSE](LICENSE): the AGPL-3.0 text.
+*   [NOTICE](NOTICE): origin of the fork, third-party material and an additional permission under section 7 of the AGPL that allows the app to be combined with Google's proprietary Android libraries (Google Play services, Firebase and ML Kit; LiteRT is also named) and conveyed. It applies only to the AGPL-licensed parts and does not change the Apache-2.0 terms of upstream code.
+*   [LICENSE-APACHE-2.0](LICENSE-APACHE-2.0): upstream's license text, unchanged.
+*   [REUSE.toml](REUSE.toml): the license and copyright of every file; the texts are in [LICENSES/](LICENSES).
+*   [NOTICE](NOTICE): upstream attribution, a summary of what this fork changed, and third-party notices.
+
+Versions of this fork published before this change were published under upstream's license (Apache-2.0) and keep those terms. Check compliance with `uvx reuse lint`.
+
+The list of modified upstream files in `REUSE.toml` is generated: `python3 scripts/check_upstream_licensing.py` compares file contents with the upstream commit recorded in [UPSTREAM_BASELINE.toml](UPSTREAM_BASELINE.toml) and fails when a file is mislabelled (CI runs it on pull requests). After you edit an upstream file, add the "Modified by" line below its Google header and run the script with `--fix`.
+
+### After merging from upstream
+
+1. Fetch upstream and start the merge without committing it: `git fetch upstream`, then `git merge --no-commit upstream/main`. Resolve conflicts and stage the resolved files (`git add`).
+2. Look for new third-party files that came in with the merge (fonts, sounds, images, bundled libraries): `git diff --name-status --diff-filter=A <old baseline commit> <new upstream commit>`. A file that is not covered by an annotation of its own falls to the upstream catch-all license, so give each one the annotation of its real license in the hand-written part of `REUSE.toml` (or list it under `exempt` in `UPSTREAM_BASELINE.toml` when it carries its own third-party license).
+3. Set `commit` in `UPSTREAM_BASELINE.toml` to the upstream commit you merged (the full 40-character hash).
+4. Run `python3 scripts/check_upstream_licensing.py --fix` and read the diff of `REUSE.toml`: files that became identical to upstream drop out of the list, newly differing files are added. The check reads the git index, not the working tree: stage every change first (`git add -A`). It warns about tracked files with unstaged edits and stops with exit status 2 while conflicts are unresolved.
+5. Add a `Modified by DesignForFailure, <year>: ...` line below the Google header of every file the script reports without one. Never change Google's header.
+6. Run `python3 scripts/check_upstream_licensing.py` and `uvx reuse lint`; both must pass.
+7. Only now commit (`git commit`), so that `UPSTREAM_BASELINE.toml` and `REUSE.toml` are part of the merge commit. If you committed the merge earlier, add them in a follow-up commit.
 
 ## 🔗 Useful Links
 
