@@ -7,7 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 A link can carry a prompt for the agent (any app can fire one). The approval dialog shows the whole
 prompt in a scrollable box, and under it the number of characters and lines and, when the prompt does
 not fit in the box, a plain "scroll to read all of it" note; above the box, when there are any, the
-number of joining characters. The text sent is the text shown. Code: `DeepLinkPrompt.kt`,
+number of joining characters and, when characters with no visible effect were removed, how many. The text sent is the text shown. Code: `DeepLinkPrompt.kt`,
 `JoiningCharacters.kt`. Tests: `DeepLinkPromptTest`, `DeepLinkDisplayTest`, `DeepLinkDialogCountTest`,
 `DeepLinkScriptJoinersTest`, `JoiningCharactersTest`.
 
@@ -76,44 +76,52 @@ lines. Legitimate text above 8 is refused with a reason (fails safe), not cut.
 
 ## Joining characters accepted in context
 
-Joining characters draw nothing of their own, so each one needs a job. A ZWJ, ZWNJ or ZWSP needs a visible character on each side; a variation selector has its base before it and is checked on what follows (see its row).
+Joining characters draw nothing of their own, so each one needs a job. A ZWJ or ZWNJ needs a visible character on each side; a variation selector has its base before it and is checked on what follows (see its row).
 
 | Character | Accepted when |
 |---|---|
 | ZWJ U+200D | between two emoji elements, at most 5 elements in a chain. An element is an Extended_Pictographic emoji that has emoji presentation by default (Emoji_Presentation), or that has a variation sequence (table below) and carries an explicit U+FE0F, or that is an Emoji_Modifier_Base followed by an emoji modifier; a text-presentation symbol without U+FE0F (for example a bare heart or skull) is not an element, before or after the ZWJ; or directly after a virama (canonical combining class 9, RFC 5892 Appendix A.2); or between a letter and a virama (Bengali ra + ZWJ + virama + ya; an extension of A.2 because the RFC rule alone refuses common Bengali words) |
-| ZWNJ U+200C | directly after a virama; or between joining letters as in RFC 5892 Appendix A.1 (Joining_Type L or D, any T, ZWNJ, any T, R or D); or between two Arabic-script letters of any joining type (Persian and Urdu: kar + ZWNJ + ha, seda + ZWNJ + ha, be + ZWNJ + shumar), with up to 8 transparent marks on each side. Not accepted beside digits, Latin or other scripts, white space, punctuation, at either end of the prompt, or next to another joining character |
-| ZWSP U+200B | between two letters or marks of the same one of Khmer, Thai, Lao or Burmese (Myanmar), the ordinary word-break hint. Not accepted doubled, at either end of the prompt, beside white space, beside another joining character, between two scripts, or in any other script |
+| ZWNJ U+200C | directly after a virama; or between joining letters as in RFC 5892 Appendix A.1 (Joining_Type L or D, any T, ZWNJ, any T, R or D), up to 8 transparent marks on each side. Any other ZWNJ is refused, except the removable case in the next section |
 | U+FE0F, U+FE0E | directly after a code point that has an emoji and text variation sequence in Unicode's `emoji-variation-sequences.txt` (table below), not after anything else: not after a letter, an emoji modifier or another selector. For the ASCII digits, `#` and `*` (which are in that file for the keycap) only U+FE0F is accepted, and only when U+20E3 (combining enclosing keycap) follows immediately; U+FE0E after them is refused. After the selector must come the end of the prompt, white space, a ZWJ (which then needs its own context) or a visible character that is not a joining character |
 | Tags | only U+1F3F4 + the five tags of `gbeng`, `gbsct` or `gbwls` + U+E007F (England, Scotland, Wales) |
 
 Caps, counted on the text that is shown and sent: 256 joining characters in all (the dialog shows
-this count: ZWJ, ZWNJ, ZWSP, variation selectors and the six tags of a flag); 16 flags; ZWNJ, ZWSP and
-non-emoji ZWJ together at most one per four other visible characters (the first four are always
-allowed). A joiner at the start or end of the prompt, beside white space or a line break, or next to
-another joiner is refused (it cannot satisfy the "visible character on each side" rule).
+this count: ZWJ, ZWNJ, variation selectors and the six tags of a flag); 16 flags; ZWNJ and non-emoji
+ZWJ together at most one per four other visible characters (the first four are always allowed). A
+joiner at the start or end of the prompt, beside white space or a line break, or next to another
+joiner is refused (it cannot satisfy the "visible character on each side" rule).
 
-### A bounded residual channel
+## Characters with no visible effect are removed
 
-Some accepted joining characters are invisible. A ZWNJ after alef, dal, reh, waw or another letter
-that does not join forward draws nothing and changes nothing; a ZWSP between Khmer letters is usually
-invisible; an emoji ZWJ draws nothing. A sender can therefore choose, at each such place, to put the
-character or leave it out. This is a covert channel of at most 256 bits per prompt (32 bytes), because
-all joining characters share the cap of 256 and the 1-in-4 density limit; it cannot carry readable
-text, only a bit pattern, and the model could act on it only if the visible text asks it to decode
-one. The dialog states the exact number of joining characters so a careful reader can see that a
-prompt holds many more than its text suggests.
+A character that changes nothing on screen must not reach the agent, because a sender could use its
+presence or absence as a hidden bit. Two cases are therefore removed, once, before analysis, counting,
+display and sending (so what is shown is exactly what is sent):
+
+* A ZWNJ between two Arabic-script letters (up to 8 transparent marks before it) where the strict
+  context above does not hold, because the letter before it does not join forward (Persian kar + ZWNJ +
+  ha, seda + ZWNJ + ha; Urdu be + ZWNJ + shumar). The word is shown and sent without it. Where the strict
+  context holds (mi + ZWNJ + khaham, ketab + ZWNJ + ha) the ZWNJ changes the shape and stays.
+* A ZWSP (U+200B) between two letters of the same one of Khmer, Thai, Lao or Burmese (Myanmar), or after a
+  mark of that script and before a letter of it: it only hints at line breaks.
+
+Nothing else is ever removed: in every other script, position or beside digits, Latin, white space,
+punctuation, at either end of the prompt, doubled, or between two scripts, a ZWNJ or ZWSP is refused as
+before. If removing would move a mark to a different base (a mark right after the ZWNJ or ZWSP) the
+character is left in place and refused instead. Removed characters do not count toward the 256, but at
+most 256 may be removed and at most one per four other visible characters (the first four free), or the
+prompt is refused ("too many invisible formatting characters with no effect"). The dialog says how many
+were removed.
 
 ## Choices
 
 * The broad Emoji property is not used to place a selector: it holds the digits, `#` and `*` and many emoji with
   no variation sequence, so selectors could be scattered through ordinary text as hidden carriers.
 
-* ZWNJ uses the RFC 5892 A.1 form, or two Arabic-script letters, not the broader UAX #31 form (a letter of a
-  script before a letter of the same script). The broad form would allow a ZWNJ between Latin letters, which is
-  the hiding case. The Arabic-script form is added because Persian and Urdu keyboards produce it after every
-  letter that does not join forward; ZWNJ between Latin letters stays refused.
-* ZWSP is accepted only in Khmer, Thai, Lao and Burmese text, in which it is the usual way to mark a word
-  break, and only between two letters or marks of the same script.
+* ZWNJ uses the RFC 5892 A.1 form, not the broader UAX #31 form (a letter of a script before a letter of the
+  same script). The broad form would allow a ZWNJ between Latin letters, which is the hiding case. Persian and
+  Urdu keyboards also produce a ZWNJ after letters that do not join forward, where it changes nothing; accepting
+  it would leave an invisible bit per occurrence, so it is removed instead (as is the Khmer, Thai, Lao and
+  Burmese word-break ZWSP).
 * Emoji sequences are checked by structure, not against the list of recommended sequences. The platform can
   answer "is this a recommended sequence" (`UProperty.RGI_EMOJI_ZWJ_SEQUENCE`) only from Android 14 (API 34),
   the app's minimum is Android 12 (API 31), and the answer depends on the OS version. Hiding capacity is
@@ -167,10 +175,12 @@ under the Unicode terms of use (`Unicode-DFS-2016`, `LICENSES/Unicode-DFS-2016.t
 
 ## What can still be hidden, and how much
 
-* Invisible characters: at most 256 joining characters per prompt (a bounded 32-byte bit channel, see above),
-  each one counted in the dialog; no readable hidden text (tag characters are confined to three flags).
-  Measured accepted examples: 64 chains of 5 emoji with 256 ZWJ; 256 x (alef + ZWNJ + 4 letters); 256 Khmer
-  word breaks; 256 x emoji + U+FE0F; 16 flags.
+* Invisible characters: at most 256 joining characters per prompt (a bounded 32-byte bit channel), each one
+  counted in the dialog, only in the contexts where they change the display or are an emoji joiner; no
+  readable hidden text (tag characters are confined to three flags). The ZWNJ after a non-joining
+  Arabic-script letter and the Khmer, Thai, Lao and Burmese ZWSP add no hidden capacity: they are removed
+  before the prompt is shown. Measured accepted examples: 64 chains of 5 emoji with 256 ZWJ; 256 x emoji +
+  U+FE0F; 16 flags.
 * White space: no more than one blank line in a row and no run of more than 8 white-space characters
   inside a line, whatever the space characters are, so white-space padding cannot push the real text out
   of the visible part of the dialog (the 4,000-character limit and the line-by-line collapse bound it).

@@ -30,10 +30,15 @@ import android.icu.lang.UProperty
  * Text made only of marks is refused as well: more than [MAX_MARKS] consecutive nonspacing or
  * enclosing marks (Unicode categories Mn and Me) draw over the text around them.
  *
- * Exception: joining characters (zero-width joiner and non-joiner, the zero-width space between
- * letters of Khmer, Thai, Lao and Burmese, emoji variation selectors and the tags of three flags)
- * are accepted where they do a job, see [JoiningCharacters]; the dialog says how many the prompt
- * holds. All Unicode data comes from android.icu (ICU 69, Unicode 13, on Android 12), the same data
+ * Characters with no visible effect are removed, never sent: a ZWNJ between two Arabic-script
+ * letters where it changes nothing on screen (Persian kar-ZWNJ-ha) and a zero-width space between
+ * letters of Khmer, Thai, Lao or Burmese ([JoiningCharacters.clean]). This is done once before
+ * analysis, counting, display and sending, so what is shown is still exactly what is sent, and the
+ * dialog says how many were removed. Anywhere else those characters are refused.
+ *
+ * Exception: joining characters that do change the display (ZWJ and ZWNJ in the contexts of
+ * [JoiningCharacters], emoji variation selectors and the tags of three flags) are accepted where
+ * they do a job; the dialog says how many the prompt holds. All Unicode data comes from android.icu (ICU 69, Unicode 13, on Android 12), the same data
  * the unit tests use under Robolectric at SDK 31.
  */
 object DeepLinkPrompt {
@@ -69,6 +74,7 @@ object DeepLinkPrompt {
     JOINER_CONTEXT("zero-width joiners that do not join anything"),
     VARIATION_SELECTOR("variation selectors that are not attached to an emoji"),
     TOO_MANY_JOINERS("too many joining characters"),
+    TOO_MANY_REMOVED("too many invisible formatting characters with no effect"),
     TOO_MANY_MARKS("more than $MAX_MARKS combining marks stacked on one character (they draw over the text around them)"),
   }
 
@@ -83,7 +89,12 @@ object DeepLinkPrompt {
      * non-joiners, variation selectors, flag tags): they draw nothing of their own, so the dialog
      * tells the person how many there are.
      */
-    data class Approvable(override val query: String, val joiningCount: Int = 0) : Review {
+    data class Approvable(
+      override val query: String,
+      val joiningCount: Int = 0,
+      /** Invisible characters with no effect that were removed before the prompt was shown. */
+      val removedCount: Int = 0,
+    ) : Review {
       val length: Int
         get() = query.length
 
@@ -282,19 +293,37 @@ object DeepLinkPrompt {
     return true
   }
 
+  /** More than [JoiningCharacters.MAX_REMOVED] removed, or more than one per four visible characters (first four free). */
+  private fun tooManyRemoved(removed: Int, text: String): Boolean {
+    if (removed == 0) return false
+    if (removed > JoiningCharacters.MAX_REMOVED) return true
+    var visible = 0
+    var i = 0
+    while (i < text.length) {
+      val cp = text.codePointAt(i)
+      if (!isSpaceLike(cp)) visible++
+      i += Character.charCount(cp)
+    }
+    return removed > JoiningCharacters.SCRIPT_JOINER_FREE &&
+      removed * JoiningCharacters.SCRIPT_JOINER_RATIO > visible
+  }
+
   fun review(query: String?): Review? {
     if (query.isNullOrEmpty()) return null
     // Collapsing only removes blank lines and long runs of white space, never a character that
     // could be refused (refused line-break controls are not collapsible), and a joining character
     // never sits beside white space, so the collapsed text is the one that is inspected: what is
     // analysed, counted, shown and sent are the same string.
-    val collapsed = collapseBlankLines(query)
+    val cleaned = JoiningCharacters.clean(query)
+    val collapsed = collapseBlankLines(cleaned.text)
     val inspection = inspect(collapsed)
-    if (inspection.reasons.isNotEmpty()) return Review.Refused(query, inspection.reasons)
+    val reasons = inspection.reasons.toMutableSet()
+    if (tooManyRemoved(cleaned.removed, collapsed)) reasons.add(Reason.TOO_MANY_REMOVED)
+    if (reasons.isNotEmpty()) return Review.Refused(query, reasons)
     return when {
       collapsed.isBlankText() -> null
       collapsed.length > MAX_LENGTH -> Review.TooLong(collapsed)
-      else -> Review.Approvable(collapsed, inspection.joiningCount)
+      else -> Review.Approvable(collapsed, inspection.joiningCount, cleaned.removed)
     }
   }
 

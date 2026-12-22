@@ -14,7 +14,9 @@ import org.robolectric.annotation.Config
 
 /**
  * ZWNJ between Arabic-script letters (Persian, Urdu) and the zero-width space between letters of
- * Khmer, Thai, Lao and Burmese. Robolectric at SDK 31 (Android 12's android.icu).
+ * Khmer, Thai, Lao and Burmese: where they have no visible effect they are removed before the
+ * prompt is shown and sent; elsewhere they are refused. Robolectric at SDK 31 (Android 12's
+ * android.icu).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [31])
@@ -23,13 +25,18 @@ class DeepLinkScriptJoinersTest {
   private val zwsp = "\u200B"
   private val zwj = "\u200D"
 
-  private fun assertAccepted(query: String, joining: Int) {
+  /** Accepted as [expected] (the text shown and sent), with [removed] characters taken out. */
+  private fun assertCleaned(query: String, expected: String, removed: Int, joining: Int = 0) {
     val review = DeepLinkPrompt.review(query)
     assertTrue("expected approvable: ${query.map { it.code.toString(16) }}", review is DeepLinkPrompt.Review.Approvable)
     review as DeepLinkPrompt.Review.Approvable
-    assertEquals(query, review.query)
+    assertEquals(expected, review.query)
+    assertEquals(removed, review.removedCount)
     assertEquals(joining, review.joiningCount)
-    assertEquals(query, DeepLinkPrompt.textToSend(query, approvedQuery = query))
+    // What is shown is exactly what is sent; the raw text is never sent.
+    assertEquals(expected, DeepLinkPrompt.shownText(review))
+    assertEquals(expected, DeepLinkPrompt.textToSend(query, approvedQuery = expected))
+    if (removed > 0) assertNull(DeepLinkPrompt.textToSend(query, approvedQuery = query))
   }
 
   private fun assertRefused(query: String, reason: Reason) {
@@ -41,55 +48,65 @@ class DeepLinkScriptJoinersTest {
 
   // ---- Persian and Urdu ZWNJ ----
 
-  private val karHa = "\u06A9\u0627\u0631${zwnj}\u0647\u0627" // kar-ZWNJ-ha: after reh (right-joining)
-  private val sedaHa = "\u0635\u062F\u0627${zwnj}\u0647\u0627" // after alef
-  private val beShumar = "\u0628\u06D2${zwnj}\u0634\u0645\u0627\u0631" // Urdu: after yeh barree
-  private val existing = "\u0645\u06CC${zwnj}\u062E\u0648\u0627\u0647\u0645" // mi-ZWNJ-khaham (already accepted)
+  private val kar = "\u06A9\u0627\u0631"
+  private val ha = "\u0647\u0627"
+  private val seda = "\u0635\u062F\u0627"
+  private val be = "\u0628\u06D2"
+  private val shumar = "\u0634\u0645\u0627\u0631"
+  private val existing = "\u0645\u06CC${zwnj}\u062E\u0648\u0627\u0647\u0645" // mi-ZWNJ-khaham: strict context
 
   @Test
-  fun zwnjAfterNonJoiningArabicScriptLettersIsAccepted() {
-    assertAccepted(karHa, 1)
-    assertAccepted(sedaHa, 1)
-    assertAccepted(beShumar, 1)
-    assertAccepted(existing, 1)
-    assertAccepted("$karHa $sedaHa $beShumar", 3)
-    // transparent marks between the letters and the ZWNJ
-    assertAccepted("\u0631\u064E${zwnj}\u064E\u0647", 1)
+  fun zwnjWithNoVisibleEffectIsRemoved() {
+    assertCleaned(kar + zwnj + ha, kar + ha, removed = 1)
+    assertCleaned(seda + zwnj + ha, seda + ha, removed = 1)
+    assertCleaned(be + zwnj + shumar, be + shumar, removed = 1)
+    assertCleaned("$kar$zwnj$ha $seda$zwnj$ha $be$zwnj$shumar", "$kar$ha $seda$ha $be$shumar", removed = 3)
+    // marks before the ZWNJ stay with their letter
+    assertCleaned("\u0631\u064E$zwnj\u0647", "\u0631\u064E\u0647", removed = 1)
   }
 
   @Test
-  fun zwnjBesideDigitsLatinWhiteSpacePunctuationOrAtAnEndIsStillRefused() {
+  fun zwnjThatChangesTheDisplayKeepsItsPlace() {
+    assertCleaned(existing, existing, removed = 0, joining = 1)
+    val book = "\u06A9\u062A\u0627\u0628${zwnj}\u0647\u0627" // beh before: strict context
+    assertCleaned(book, book, removed = 0, joining = 1)
+    assertCleaned("$existing $kar$zwnj$ha", "$existing $kar$ha", removed = 1, joining = 1)
+  }
+
+  @Test
+  fun zwnjBesideDigitsLatinWhiteSpacePunctuationAtAnEndOrDoubledIsStillRefused() {
     val beh = "\u0628"
-    assertRefused("\u06F1$zwnj$beh", Reason.JOINER_CONTEXT) // Persian digit before
+    assertRefused("\u06F1$zwnj$beh", Reason.JOINER_CONTEXT)
     assertRefused("$beh$zwnj\u06F1", Reason.JOINER_CONTEXT)
     assertRefused("1$zwnj$beh", Reason.JOINER_CONTEXT)
-    assertRefused("a$zwnj$beh", Reason.JOINER_CONTEXT) // Latin
+    assertRefused("a$zwnj$beh", Reason.JOINER_CONTEXT)
     assertRefused("$beh${zwnj}a", Reason.JOINER_CONTEXT)
-    assertRefused("\u0627 $zwnj$beh", Reason.JOINER_CONTEXT) // white space
+    assertRefused("\u0627 $zwnj$beh", Reason.JOINER_CONTEXT)
     assertRefused("\u0627$zwnj $beh", Reason.JOINER_CONTEXT)
     assertRefused("\u0627\n$zwnj$beh", Reason.JOINER_CONTEXT)
-    assertRefused("\u0627\u060C$zwnj$beh", Reason.JOINER_CONTEXT) // Arabic comma
-    assertRefused("\u0627$zwnj\u061F$beh", Reason.JOINER_CONTEXT) // Arabic question mark
-    assertRefused("$zwnj\u0627$beh", Reason.JOINER_CONTEXT) // start
-    assertRefused("\u0627$beh$zwnj", Reason.JOINER_CONTEXT) // end
-    assertRefused("\u0627$zwnj$zwnj$beh", Reason.JOINER_CONTEXT) // doubled
+    assertRefused("\u0627\u060C$zwnj$beh", Reason.JOINER_CONTEXT)
+    assertRefused("\u0627$zwnj\u061F$beh", Reason.JOINER_CONTEXT)
+    assertRefused("$zwnj\u0627$beh", Reason.JOINER_CONTEXT)
+    assertRefused("\u0627$beh$zwnj", Reason.JOINER_CONTEXT)
+    assertRefused("\u0627$zwnj$zwnj$beh", Reason.JOINER_CONTEXT)
     assertRefused("\u0627$zwnj$zwj$beh", Reason.JOINER_CONTEXT)
     assertRefused("\u05D0$zwnj\u05D1", Reason.JOINER_CONTEXT) // Hebrew is not Arabic script
-    assertRefused("\u0627$zwnj\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301a", Reason.JOINER_CONTEXT)
+    // a mark right after the ZWNJ: removing it would change which letter the mark sits on
+    assertRefused("\u0631$zwnj\u064E\u0647", Reason.JOINER_CONTEXT)
+    assertRefused("\u0631\u064E$zwnj\u064E\u0647", Reason.JOINER_CONTEXT)
   }
 
   @Test
-  fun arabicZwnjIsCountedAndCappedLikeEveryOtherJoiner() {
-    val unit = "\u0627${zwnj}\u0628\u0628\u0628\u0628" // 5 visible characters per ZWNJ
-    // 1 in 4: five visible characters per ZWNJ passes, up to 256 joining characters in all
-    assertAccepted(unit.repeat(256), 256)
-    assertRefused(unit.repeat(257), Reason.TOO_MANY_JOINERS)
-    // too dense: every other character a ZWNJ
-    assertRefused(("\u0627$zwnj").repeat(100) + "\u0628", Reason.TOO_MANY_JOINERS)
-    assertRefused(("\u0627${zwnj}\u0628").repeat(100), Reason.TOO_MANY_JOINERS)
-    // the dialog count includes them
-    val review = DeepLinkPrompt.review("$karHa $sedaHa") as DeepLinkPrompt.Review.Approvable
-    assertEquals(2, review.joiningCount)
+  fun removedCharactersAreNotCountedButAreCapped() {
+    val unit = "\u0627${zwnj}\u0628\u0628\u0628\u0628" // five visible characters per ZWNJ
+    val ok = DeepLinkPrompt.review(unit.repeat(256)) as DeepLinkPrompt.Review.Approvable
+    assertEquals(256, ok.removedCount)
+    assertEquals(0, ok.joiningCount)
+    assertEquals(unit.replace(zwnj, "").repeat(256), ok.query)
+    assertRefused(unit.repeat(257), Reason.TOO_MANY_REMOVED)
+    // mostly filler
+    assertRefused(("\u0627$zwnj").repeat(100) + "\u0628", Reason.TOO_MANY_REMOVED)
+    assertRefused(("\u0627${zwnj}\u0628").repeat(100), Reason.TOO_MANY_REMOVED)
   }
 
   // ---- zero-width space in Khmer, Thai, Lao and Burmese ----
@@ -100,14 +117,14 @@ class DeepLinkScriptJoinersTest {
   private val lao = "\u0EAA\u0EB0\u0E9A\u0EB2${zwsp}\u0E8D\u0E94\u0EB5"
 
   @Test
-  fun zwspBetweenLettersOfOneScriptIsAcceptedAndCounted() {
-    assertAccepted(khmer, 3)
-    assertAccepted(burmese, 1)
-    assertAccepted(thai, 1)
-    assertAccepted(lao, 1)
-    assertAccepted("$khmer\n$thai", 4)
-    // between a letter and a mark of the same script
-    assertAccepted("\u1781${zwsp}\u17BB", 1)
+  fun zwspBetweenLettersOfOneScriptIsRemoved() {
+    assertCleaned(khmer, khmer.replace(zwsp, ""), removed = 3)
+    assertCleaned(burmese, burmese.replace(zwsp, ""), removed = 1)
+    assertCleaned(thai, thai.replace(zwsp, ""), removed = 1)
+    assertCleaned(lao, lao.replace(zwsp, ""), removed = 1)
+    assertCleaned("$khmer\n$thai", (khmer + "\n" + thai).replace(zwsp, ""), removed = 4)
+    // after a mark of the script, before a letter of it
+    assertCleaned("\u1781\u17BB${zwsp}\u1782", "\u1781\u17BB\u1782", removed = 1)
   }
 
   @Test
@@ -115,32 +132,49 @@ class DeepLinkScriptJoinersTest {
     val k1 = "\u1781"
     val k2 = "\u1782"
     assertRefused("a${zwsp}b", Reason.FORMAT_CHARACTER)
-    assertRefused("$k1${zwsp}b", Reason.FORMAT_CHARACTER) // Khmer then Latin
+    assertRefused("$k1${zwsp}b", Reason.FORMAT_CHARACTER)
     assertRefused("a$zwsp$k1", Reason.FORMAT_CHARACTER)
     assertRefused("$k1$zwsp\u0E01", Reason.FORMAT_CHARACTER) // Khmer then Thai
     assertRefused("\u0E01$zwsp\u0E81", Reason.FORMAT_CHARACTER) // Thai then Lao
-    assertRefused("$k1$zwsp\u17E1", Reason.FORMAT_CHARACTER) // Khmer digit after
+    assertRefused("$k1$zwsp\u17E1", Reason.FORMAT_CHARACTER)
     assertRefused("\u17E1$zwsp$k1", Reason.FORMAT_CHARACTER)
-    assertRefused("$k1 $zwsp$k2", Reason.FORMAT_CHARACTER) // white space
+    assertRefused("$k1 $zwsp$k2", Reason.FORMAT_CHARACTER)
     assertRefused("$k1$zwsp $k2", Reason.FORMAT_CHARACTER)
     assertRefused("$k1\n$zwsp$k2", Reason.FORMAT_CHARACTER)
-    assertRefused("$zwsp$k1$k2", Reason.FORMAT_CHARACTER) // start
-    assertRefused("$k1$k2$zwsp", Reason.FORMAT_CHARACTER) // end
-    assertRefused("$k1$zwsp$zwsp$k2", Reason.FORMAT_CHARACTER) // doubled
+    assertRefused("$zwsp$k1$k2", Reason.FORMAT_CHARACTER)
+    assertRefused("$k1$k2$zwsp", Reason.FORMAT_CHARACTER)
+    assertRefused("$k1$zwsp$zwsp$k2", Reason.FORMAT_CHARACTER)
     assertRefused("$k1$zwsp$zwnj$k2", Reason.FORMAT_CHARACTER)
     assertRefused("$k1$zwj$zwsp$k2", Reason.FORMAT_CHARACTER)
-    assertRefused("\u4E2D$zwsp\u6587", Reason.FORMAT_CHARACTER) // CJK, Hebrew, Arabic, Devanagari
+    // a mark right after: removing the ZWSP would move the mark to another base
+    assertRefused("$k1$zwsp\u17BB", Reason.FORMAT_CHARACTER)
+    assertRefused("\u4E2D$zwsp\u6587", Reason.FORMAT_CHARACTER)
     assertRefused("\u05D0$zwsp\u05D1", Reason.FORMAT_CHARACTER)
     assertRefused("\u0628$zwsp\u0628", Reason.FORMAT_CHARACTER)
     assertRefused("\u0915$zwsp\u0916", Reason.FORMAT_CHARACTER)
   }
 
   @Test
-  fun zwspIsCappedLikeEveryOtherJoiner() {
-    val dense = ("\u1781$zwsp").repeat(100) + "\u1781" // a ZWSP after every letter
-    assertRefused(dense, Reason.TOO_MANY_JOINERS)
-    val word = "\u1781\u1782\u1783\u1784\u1785" // five letters per ZWSP: 1 in 5
-    assertAccepted((word + zwsp).repeat(256) + word, 256)
-    assertRefused((word + zwsp).repeat(257) + word, Reason.TOO_MANY_JOINERS)
+  fun zwspRemovalIsCapped() {
+    assertRefused(("\u1781$zwsp").repeat(100) + "\u1781", Reason.TOO_MANY_REMOVED)
+    val word = "\u1781\u1782\u1783\u1784\u1785"
+    assertCleaned((word + zwsp).repeat(256) + word, word.repeat(257), removed = 256)
+    assertRefused((word + zwsp).repeat(257) + word, Reason.TOO_MANY_REMOVED)
+  }
+
+  @Test
+  fun nothingIsRemovedForAnyOtherCharacterOrScript() {
+    val plain = "Hello \u4E2D\u6587 \u05E9\u05DC\u05D5\u05DD \u0915\u0916 \uD83D\uDE00 caf\u00E9 \u0645\u06CC${zwnj}\u062E"
+    val review = DeepLinkPrompt.review(plain) as DeepLinkPrompt.Review.Approvable
+    assertEquals(plain, review.query)
+    assertEquals(0, review.removedCount)
+    // cleaning leaves every character other than ZWNJ and ZWSP alone, in every context
+    assertEquals(plain, JoiningCharacters.clean(plain).text)
+    for (c in 0..0x10FFFF) {
+      if (c == 0x200C || c == 0x200B || c in 0xD800..0xDFFF) continue
+      if (c % 7 != 0 && c !in 0x0600..0x06FF && c !in 0x1780..0x17FF) continue
+      val t = "\u0628" + String(Character.toChars(c)) + "\u0628"
+      assertEquals(t, JoiningCharacters.clean(t).text)
+    }
   }
 }

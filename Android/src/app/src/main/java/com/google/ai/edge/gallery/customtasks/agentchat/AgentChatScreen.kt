@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Modified by DesignForFailure, 2026: injected LLM memory into system prompt; deep-link prompt approval shows the whole prompt, its length, its line count (with a note when it does not fit) and its joining characters.
+// Modified by DesignForFailure, 2026: injected LLM memory into system prompt; deep-link prompt approval shows the whole prompt, its length, its line count (with a note when it does not fit), its joining characters and how many no-effect characters were removed.
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
@@ -247,6 +247,14 @@ fun AgentChatScreen(
                   "It contains ${promptReview.joiningCount} joining characters (used inside " +
                     "emoji, flags and some scripts). They show no mark of their own, so the " +
                     "text is longer than it looks.",
+                  modifier = Modifier.padding(top = 8.dp),
+                  style = MaterialTheme.typography.bodySmall,
+                )
+              }
+              if (promptReview.removedCount > 0) {
+                Text(
+                  "${promptReview.removedCount} invisible formatting characters with no effect " +
+                    "were removed; what is shown is what will be sent.",
                   modifier = Modifier.padding(top = 8.dp),
                   style = MaterialTheme.typography.bodySmall,
                 )
