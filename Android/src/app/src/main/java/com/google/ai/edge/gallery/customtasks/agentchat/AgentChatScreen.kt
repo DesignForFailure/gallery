@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Modified by DesignForFailure, 2026: injected LLM memory into system prompt.
+// Modified by DesignForFailure, 2026: injected LLM memory into system prompt; deep-link prompt approval (DeepLinkApprovalDialog) shows the whole prompt, its length, its line count (with a note when it does not fit), its joining characters and how many no-effect characters were removed.
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
@@ -189,18 +189,65 @@ fun AgentChatScreen(
   val selectedModel = modelManagerUiState.selectedModel
   val modelInitStatus = modelManagerUiState.modelInitializationStatus[selectedModel.name]
 
-  var initialQueryConsumed by remember { mutableStateOf(false) }
+  // A prompt that arrives through a deep link (any app can fire one) is shown in full, with its
+  // length, and sent only after the user approves exactly that text: the agent can run tools. The
+  // state is keyed on the prompt, so a new link cannot inherit an earlier approval. A prompt over
+  // DeepLinkPrompt.MAX_LENGTH, or one with invisible, reordering or control characters (joining
+  // characters are allowed only where they join something, and are counted in the dialog), or with
+  // more than DeepLinkPrompt.MAX_MARKS stacked combining marks, is refused and never reaches the
+  // agent; runs of blank lines and long runs of white space are collapsed before it is shown and sent.
+  var initialQueryConsumed by remember(initialQuery) { mutableStateOf(false) }
+  var approvedQuery by remember(initialQuery) { mutableStateOf<String?>(null) }
+  var initialQueryDismissed by remember(initialQuery) { mutableStateOf(false) }
+  val promptReview = DeepLinkPrompt.review(initialQuery)
+  if (promptReview != null && approvedQuery == null && !initialQueryDismissed) {
+    when (promptReview) {
+      is DeepLinkPrompt.Review.TooLong ->
+        AlertDialog(
+          onDismissRequest = { initialQueryDismissed = true },
+          title = { Text("Prompt refused") },
+          text = {
+            Text(
+              "A link asked to send a prompt of ${promptReview.length} characters to the agent. " +
+                "The limit is ${DeepLinkPrompt.MAX_LENGTH}. Nothing was sent."
+            )
+          },
+          confirmButton = { Button(onClick = { initialQueryDismissed = true }) { Text("OK") } },
+        )
+      is DeepLinkPrompt.Review.Refused ->
+        AlertDialog(
+          onDismissRequest = { initialQueryDismissed = true },
+          title = { Text("Prompt refused") },
+          text = {
+            Text(
+              "A link asked to send a prompt that contains text you cannot see as it is sent: " +
+                promptReview.reasons.joinToString("; ") { it.label } +
+                ". Nothing was sent."
+            )
+          },
+          confirmButton = { Button(onClick = { initialQueryDismissed = true }) { Text("OK") } },
+        )
+      is DeepLinkPrompt.Review.Approvable ->
+        DeepLinkApprovalDialog(
+          review = promptReview,
+          onSend = { approvedQuery = promptReview.query },
+          onCancel = { initialQueryDismissed = true },
+        )
+    }
+  }
 
   LaunchedEffect(
     llmChatUiState.isResettingSession,
     modelInitStatus?.status,
     selectedModel.name,
     initialQuery,
+    approvedQuery,
   ) {
-    // Send the optional initial query to the model if the model is initialized and the initial
-    // query is not consumed yet.
+    // Send the optional initial query to the model if the user approved it, the model is
+    // initialized and the initial query is not consumed yet.
+    val textToSend = DeepLinkPrompt.textToSend(initialQuery, approvedQuery)
     if (
-      !initialQuery.isNullOrEmpty() &&
+      textToSend != null &&
         !initialQueryConsumed &&
         modelInitStatus?.status == ModelInitializationStatusType.INITIALIZED &&
         !llmChatUiState.isResettingSession
@@ -209,7 +256,7 @@ fun AgentChatScreen(
       sendMessageTrigger =
         SendMessageTrigger(
           model = selectedModel,
-          messages = listOf(ChatMessageText(content = initialQuery, side = ChatSide.USER)),
+          messages = listOf(ChatMessageText(content = textToSend, side = ChatSide.USER)),
         )
     }
   }
@@ -627,6 +674,8 @@ fun AgentChatScreen(
     McpToolCallPermissionDialog(
       toolName = action.toolName,
       argument = action.argument,
+      title = action.title,
+      offerAlwaysAllow = action.offerAlwaysAllow,
       onResult = { result ->
         action.result.complete(result)
         if (result == PermissionResult.ALWAYS_ALLOW) {

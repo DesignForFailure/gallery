@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: MCP client name is the product name.
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
@@ -403,7 +404,7 @@ constructor(
     val client =
       Client(
         clientInfo =
-          Implementation(name = "google-ai-edge-gallery", version = BuildConfig.VERSION_NAME)
+          Implementation(name = BuildConfig.PRODUCT_NAME, version = BuildConfig.VERSION_NAME)
       )
     // Retrieve authentication details from parameter or DataStore and configure the HTTP transport.
     val resolvedAuth = mcpAuth ?: userDataDataStore.data.first().mcpAuthsMap[url]

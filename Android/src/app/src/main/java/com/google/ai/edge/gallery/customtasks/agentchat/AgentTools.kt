@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: approval for silent intents, less sensitive logging.
 package com.google.ai.edge.gallery.customtasks.agentchat
 
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequestParams
@@ -127,7 +128,7 @@ open class AgentToolsImpl : AgentTools {
         } else {
           "Skill not found"
         }
-      Log.d(TAG, "load skill. Skill content:\n$skillContent")
+      Log.d(TAG, "load skill")
       if (skill != null) {
         _actionChannel.send(
           SkillProgressAgentAction(
@@ -156,7 +157,7 @@ open class AgentToolsImpl : AgentTools {
     @ToolParam(description = "The name of the tool to run.") toolName: String,
     @ToolParam(description = "The parameters passed to tool as input") input: String,
   ): Map<String, String> {
-    Log.d(TAG, "Run MCP tool:\n- name: $toolName\n- input: $input")
+    Log.d(TAG, "Run MCP tool: $toolName")
 
     return runBlocking(Dispatchers.IO) {
       val serverState =
@@ -231,7 +232,7 @@ open class AgentToolsImpl : AgentTools {
         if (result.isError == true) {
           val errorText =
             result.content.filterIsInstance<TextContent>().joinToString("\n") { it.text ?: "" }
-          Log.e(TAG, "MCP tool \"$toolName\" failed: $errorText")
+          Log.e(TAG, "MCP tool \"$toolName\" failed")
           _actionChannel.send(
             SkillProgressAgentAction(
               label = "Failed to call MCP tool \"$toolName\"",
@@ -245,7 +246,7 @@ open class AgentToolsImpl : AgentTools {
         } else {
           val successText =
             result.content.filterIsInstance<TextContent>().joinToString("\n") { it.text ?: "" }
-          Log.d(TAG, "MCP tool \"$toolName\" succeeded:\n$successText")
+          Log.d(TAG, "MCP tool \"$toolName\" succeeded")
           _actionChannel.send(
             SkillProgressAgentAction(
               label = "Succeeded calling MCP tool \"$toolName\"",
@@ -287,8 +288,7 @@ open class AgentToolsImpl : AgentTools {
     return runBlocking(Dispatchers.Default) {
       Log.d(
         TAG,
-        "runJS tool called with:" +
-          "\n- skillName: ${skillName}\n- scriptName: ${scriptName}\n- data: ${data}\n",
+        "runJS tool called with:" + "\n- skillName: ${skillName}\n- scriptName: ${scriptName}\n",
       )
 
       val skills = skillManagerViewModel.getSelectedSkills()
@@ -330,7 +330,7 @@ open class AgentToolsImpl : AgentTools {
               key = getSkillSecretKey(skillName = skillName),
               value = secret,
             )
-            Log.d(TAG, "Got Secret from ask info dialog: ${secret.substring(0, 3)}")
+            Log.d(TAG, "Got a secret from the ask info dialog")
           } else {
             Log.d(TAG, "The ask info dialog got cancelled. No secret.")
           }
@@ -345,7 +345,7 @@ open class AgentToolsImpl : AgentTools {
           ?: return@runBlocking mapOf(
             "result" to "JS Skill URL not set properly or skill not found"
           )
-      Log.d(TAG, "Calling JS script.\n- url: $url\n- data: $data")
+      Log.d(TAG, "Calling JS script: $url")
 
       // Update progress.
       _actionChannel.send(
@@ -401,7 +401,7 @@ open class AgentToolsImpl : AgentTools {
           Log.d(TAG, "Webview url: $webviewUrl")
           resultWebviewToShow = webview.copy(url = webviewUrl)
         }
-        Log.d(TAG, "Result: ${resultJson.result}")
+        Log.d(TAG, "Got a result from the JS script")
         mapOf("result" to (resultJson.result ?: ""), "status" to "succeeded")
       }
     }
@@ -419,11 +419,25 @@ open class AgentToolsImpl : AgentTools {
     parameters: String,
   ): Map<String, String> {
     return runBlocking(Dispatchers.Default) {
-      if (IntentAction.from(intent) == null) {
+      val intentAction = IntentAction.from(intent)
+      if (intentAction == null) {
         Log.w(TAG, "Intent not found: '$intent'")
         return@runBlocking guardMissingEntityWithSkillFallback(name = intent, type = "Intent")
       }
-      Log.d(TAG, "Run intent. Intent: '$intent', parameters: '$parameters'")
+      if (intentAction.needsUserApproval) {
+        val approval =
+          AskMcpToolCallPermissionAction(
+            toolName = intent,
+            argument = parameters,
+            title = "Allow the agent to run this action?",
+            offerAlwaysAllow = false,
+          )
+        _actionChannel.send(approval)
+        if (approval.result.await() == PermissionResult.DENY) {
+          return@runBlocking mapOf("error" to "Permission denied by user", "status" to "failed")
+        }
+      }
+      Log.d(TAG, "Run intent. Intent: '$intent'")
       _actionChannel.send(
         SkillProgressAgentAction(
           label = "Executing intent \"$intent\"",

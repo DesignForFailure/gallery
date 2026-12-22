@@ -64,6 +64,10 @@ COMMENTABLE_SUFFIXES = {
     ".rs", ".scss", ".sh", ".svelte", ".swift", ".toml", ".ts", ".tsx", ".jsx",
     ".xml", ".yaml", ".yml",
 }  # fmt: skip
+# Dot-files without an extension that take "#" comments (their whole name is the "suffix").
+COMMENTABLE_NAMES = {
+    ".dockerignore", ".editorconfig", ".gitattributes", ".gitignore", ".npmignore", ".prettierignore",
+}  # fmt: skip
 NOTICE_SCAN_LINES = 80
 HEADER_SCAN_BYTES = 8192
 HEADER_SCAN_LINES = 40
@@ -391,7 +395,7 @@ def header_tags(content: bytes) -> tuple[list[str], list[str]]:
 def is_commentable(path: str, content: bytes) -> bool:
     name = path.rsplit("/", 1)[-1]
     suffix = "." + name.rsplit(".", 1)[-1].lower() if "." in name.lstrip(".") else ""
-    return suffix in COMMENTABLE_SUFFIXES or content.startswith(b"#!")
+    return suffix in COMMENTABLE_SUFFIXES or name.lower() in COMMENTABLE_NAMES or content.startswith(b"#!")
 
 
 def has_modified_notice(content: bytes, owner: str) -> bool:

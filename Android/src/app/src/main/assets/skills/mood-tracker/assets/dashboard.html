@@ -15,6 +15,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ==============================================================================
 -->
+<!-- Modified by DesignForFailure, 2026: pinned script with integrity, model text inserted as text. -->
 
 <!DOCTYPE html>
 <html lang="en">
@@ -22,8 +23,9 @@ limitations under the License.
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mood Tracker Dashboard</title>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.js"
+          integrity="sha384-TX/f1lZ1ZdNiOfK82U+1WdqZ2ROz/gZ1YoyFc8Dpf0ufPTgbFQHjAG1Ef1U5hGGo"
+          crossorigin="anonymous"></script>
   <style>
     :root {
       --bg-gradient: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
@@ -449,14 +451,22 @@ limitations under the License.
           const dateObj = parseISODate(d);
           const dateLabel = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
+          // The comment and the score come from the model or from stored data: they are
+          // inserted as text, never as markup.
           li.innerHTML = `
-            <div class="history-date">${dateLabel}</div>
-            <div class="history-score-pill" style="background: hsl(${(item.score-1)*12}, 70%, 60%)">${item.score}</div>
-            <div class="history-comment">${item.comment || 'No notes.'}</div>
-            <button class="delete-btn" onclick="deleteEntry('${d}')" title="Delete entry">
+            <div class="history-date"></div>
+            <div class="history-score-pill"></div>
+            <div class="history-comment"></div>
+            <button class="delete-btn" title="Delete entry">
                 <svg fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
             </button>
           `;
+          li.querySelector('.history-date').textContent = dateLabel;
+          const pill = li.querySelector('.history-score-pill');
+          pill.style.background = `hsl(${(Number(item.score) - 1) * 12}, 70%, 60%)`;
+          pill.textContent = String(item.score);
+          li.querySelector('.history-comment').textContent = item.comment || 'No notes.';
+          li.querySelector('.delete-btn').addEventListener('click', () => deleteEntry(d));
           historyList.appendChild(li);
         });
       }

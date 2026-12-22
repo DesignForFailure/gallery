@@ -19,7 +19,10 @@ What this fork changed (general terms)
 Copyright 2026 DesignForFailure. The changes are by DesignForFailure, with
 Claude (Anthropic) as co-author. They add a persistent global "LLM memory"
 setting that is injected into the system instruction of LLM chats, and a
-thinking-mode toggle that no longer forces a model re-initialization. They
+thinking-mode toggle that no longer forces a model re-initialization, and
+publication fixes: an "About and licenses" screen with the legal texts in the
+app, a neutral name and icon (not Google's), security hardening, and build
+and documentation changes. They
 touch the files listed as modified in REUSE.toml (each of those files carries
 a "Modified by" line under its original header) and add a unit test
 (SystemPromptHelperTest.kt) and a planning document (roadmap.md).
@@ -69,6 +72,15 @@ Nunito typeface, Android/src/app/src/main/res/font/nunito_*.ttf
 tinygarden/media/04B_03-VT65MRZF.ttf
   Copyright 1999-2003 Yuji Oshimoto (www.04.jp.org), per the font's name table.
   License terms not verified; see LICENSES/LicenseRef-04b03-Unverified.txt .
+
+Libraries packaged in the APK under MIT, BSD, CC0 and similar licenses, third_party_notices/
+  The MCP Kotlin SDK (MIT, Copyright 2024 Anthropic, PBC), Checker Qual (MIT), autolink-java (MIT),
+  reactive-streams (CC0) and libyuv (BSD, inside the CameraX native library) have their copyright
+  notices and license texts in third_party_notices/ ; the build copies them into the app
+  ("Third-party notices") from the dependencies it packages and fails if one is missing. The
+  LiteRT-LM libraries carry their own notice file for the native code they contain; the build
+  copies it into the app ("LiteRT-LM third-party notices"). Components under the Apache License
+  2.0 are covered by the Apache-2.0 text and the generated list of third-party libraries.
 
 Gradle wrapper, Android/src/gradlew, gradlew.bat, gradle/wrapper/gradle-wrapper.jar
   Copyright 2015 the original author or authors (Gradle), Apache-2.0.

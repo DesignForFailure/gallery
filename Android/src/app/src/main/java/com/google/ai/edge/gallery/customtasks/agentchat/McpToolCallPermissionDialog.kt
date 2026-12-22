@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: title and always-allow option.
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
@@ -45,12 +46,14 @@ fun McpToolCallPermissionDialog(
   toolName: String,
   argument: String,
   onResult: (PermissionResult) -> Unit,
+  title: String? = null,
+  offerAlwaysAllow: Boolean = true,
 ) {
   AlertDialog(
     onDismissRequest = { onResult(PermissionResult.DENY) },
     title = {
       Text(
-        stringResource(R.string.mcp_tool_call_permission_title),
+        title ?: stringResource(R.string.mcp_tool_call_permission_title),
         style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.onSurface,
         maxLines = 1,
@@ -94,11 +97,13 @@ fun McpToolCallPermissionDialog(
     },
     confirmButton = {
       Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Button(
-          onClick = { onResult(PermissionResult.ALWAYS_ALLOW) },
-          modifier = Modifier.fillMaxWidth(),
-        ) {
-          Text(stringResource(R.string.mcp_tool_always_allow))
+        if (offerAlwaysAllow) {
+          Button(
+            onClick = { onResult(PermissionResult.ALWAYS_ALLOW) },
+            modifier = Modifier.fillMaxWidth(),
+          ) {
+            Text(stringResource(R.string.mcp_tool_always_allow))
+          }
         }
         Button(
           onClick = { onResult(PermissionResult.ALLOW_ONCE) },

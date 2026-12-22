@@ -33,7 +33,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Checker tests
-        run: python3 -m unittest discover -s scripts/tests -p 'test_check_upstream_licensing.py'
+        run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
       - name: Compare with the upstream baseline
         # Fetches only the baseline commit named in UPSTREAM_BASELINE.toml (read-only, no token).
         run: python3 scripts/check_upstream_licensing.py --fetch

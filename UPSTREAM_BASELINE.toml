@@ -26,4 +26,4 @@ modified_copyright = ["Google LLC", "2026 DesignForFailure"]
 modified_notice = "required"
 
 # Files the check does not classify. License texts (LICENSE, LICENSE-*, LICENSES/) are always skipped.
-exempt = []
+exempt = ["third_party_notices/*.txt"]

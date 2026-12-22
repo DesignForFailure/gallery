@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: neutral fork icon.
 
 @file:OptIn(ExperimentalMaterial3Api::class)
 
@@ -68,7 +69,7 @@ fun GalleryTopAppBar(
         ) {
           if (title == stringResource(R.string.app_name)) {
             Icon(
-              painterResource(R.drawable.logo),
+              painterResource(R.drawable.fork_icon),
               modifier = Modifier.size(20.dp),
               contentDescription = null,
               tint = Color.Unspecified,

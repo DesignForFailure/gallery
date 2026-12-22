@@ -36,23 +36,128 @@ precedence = "closest"
 SPDX-FileCopyrightText = "2017 Nicholas Smith"
 SPDX-License-Identifier = "MIT"
 
+# Third-party license files that the build copies into the app (third_party_notices/manifest.txt).
+[[annotations]]
+path = "third_party_notices/modelcontextprotocol-kotlin-sdk.txt"
+precedence = "closest"
+SPDX-FileCopyrightText = "2024 Anthropic, PBC"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "third_party_notices/checker-qual.txt"
+precedence = "closest"
+SPDX-FileCopyrightText = "2004-present the Checker Framework developers"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "third_party_notices/autolink-java.txt"
+precedence = "closest"
+SPDX-FileCopyrightText = "2015 Robin Stocker"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "third_party_notices/libyuv.txt"
+precedence = "closest"
+SPDX-FileCopyrightText = "2011 The LibYuv Project Authors"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = "third_party_notices/reactive-streams.txt"
+precedence = "closest"
+SPDX-FileCopyrightText = "NONE"
+SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = "third_party_notices/commonmark-java.txt"
+precedence = "closest"
+SPDX-FileCopyrightText = "2015 Atlassian Pty Ltd"
+SPDX-License-Identifier = "BSD-2-Clause"
+
+[[annotations]]
+path = "third_party_notices/slf4j.txt"
+precedence = "closest"
+SPDX-FileCopyrightText = "2004-2022 QOS.ch Sarl (Switzerland)"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "Android/src/app/src/main/java/com/google/ai/edge/gallery/customtasks/agentchat/EmojiVariationBases.kt"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2020 Unicode, Inc."
+SPDX-License-Identifier = "Unicode-DFS-2016"
+
+[[annotations]]
+path = "third_party_notices/unicode-data.txt"
+precedence = "closest"
+SPDX-FileCopyrightText = "1991-2016 Unicode, Inc."
+SPDX-License-Identifier = "Unicode-DFS-2016"
+
+[[annotations]]
+path = "third_party_notices/protobuf.txt"
+precedence = "closest"
+SPDX-FileCopyrightText = "2008 Google Inc."
+SPDX-License-Identifier = "BSD-3-Clause"
+
 # BEGIN GENERATED modified-files block (scripts/check_upstream_licensing.py --fix)
 [[annotations]]
 # Upstream files that the fork changed: upstream license plus the fork's own license.
 # Rewritten by --fix from the comparison with the baseline commit. Do not edit by hand.
 path = [
+  ".github/workflows/build_android.yaml",
+  ".github/workflows/static.yml",
+  ".gitignore",
+  "Android/src/.gitignore",
+  "Android/src/app/build.gradle.kts",
+  "Android/src/app/src/main/AndroidManifest.xml",
+  "Android/src/app/src/main/assets/skills/learn-something-new/scripts/index.html",
+  "Android/src/app/src/main/assets/skills/mood-tracker/assets/dashboard.html",
+  "Android/src/app/src/main/assets/skills/qr-code/scripts/index.html",
+  "Android/src/app/src/main/assets/skills/text-spinner/assets/webview.html",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/FcmMessagingService.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/GalleryAppTopBar.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/MainActivity.kt",
   "Android/src/app/src/main/java/com/google/ai/edge/gallery/common/SystemPromptHelper.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/common/Types.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/customtasks/agentchat/AddMcpDisclaimerDialog.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/customtasks/agentchat/AddSkillDisclaimerDialog.kt",
   "Android/src/app/src/main/java/com/google/ai/edge/gallery/customtasks/agentchat/AgentChatScreen.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/customtasks/agentchat/AgentTools.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/customtasks/agentchat/IntentHandler.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/customtasks/agentchat/McpManagerViewModel.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/customtasks/agentchat/McpToolCallPermissionDialog.kt",
   "Android/src/app/src/main/java/com/google/ai/edge/gallery/data/Config.kt",
   "Android/src/app/src/main/java/com/google/ai/edge/gallery/data/DataStoreRepository.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/data/DownloadRepository.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/notifications/NotificationReceiver.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/benchmark/BenchmarkResultsViewer.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/benchmark/BenchmarkValueSeriesViewer.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/common/DownloadAndTryButton.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/common/GalleryWebView.kt",
   "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/common/ModelPageAppBar.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/common/Utils.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/common/tos/AppTosDialog.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/common/tos/GemmaTermsOfUseDialog.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/home/HomeScreen.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/home/NewReleaseNotification.kt",
   "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/home/SettingsDialog.kt",
   "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/llmchat/LlmChatScreen.kt",
   "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/llmchat/LlmChatViewModel.kt",
   "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/modelmanager/ModelManagerViewModel.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/navigation/GalleryNavGraph.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/notifications/NotificationsScreen.kt",
+  "Android/src/app/src/main/java/com/google/ai/edge/gallery/worker/DownloadWorker.kt",
   "Android/src/app/src/main/proto/settings.proto",
+  "Android/src/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+  "Android/src/app/src/main/res/values-night/themes.xml",
   "Android/src/app/src/main/res/values/strings.xml",
+  "Android/src/app/src/main/res/values/themes.xml",
+  "Android/src/app/src/main/res/xml/backup_rules.xml",
+  "Android/src/app/src/main/res/xml/data_extraction_rules.xml",
+  "Android/src/gradle/libs.versions.toml",
+  "Android/src/gradle/wrapper/gradle-wrapper.properties",
+  "DEVELOPMENT.md",
   "README.md",
+  "skills/built-in/mood-tracker/assets/dashboard.html",
+  "skills/built-in/qr-code/scripts/index.html",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = ["Google LLC", "2026 DesignForFailure"]

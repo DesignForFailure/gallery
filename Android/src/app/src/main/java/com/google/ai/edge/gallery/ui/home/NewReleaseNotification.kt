@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: release check against this fork repository.
 
 package com.google.ai.edge.gallery.ui.home
 
@@ -53,7 +54,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val TAG = "AGNewReleaseNotifi"
-private const val REPO = "google-ai-edge/gallery"
+// This fork's repository (branding.properties), not upstream: a release of Google's app is not an update of this app.
+private val REPO = BuildConfig.SOURCE_REPOSITORY.removePrefix("https://github.com/")
 
 data class ReleaseInfo(val html_url: String, val tag_name: String)
 

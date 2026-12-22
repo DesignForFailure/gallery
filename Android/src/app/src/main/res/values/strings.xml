@@ -13,7 +13,7 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -->
-<!-- Modified by DesignForFailure, 2026: added thinking toggle description string. -->
+<!-- Modified by DesignForFailure, 2026: added thinking toggle description string; third-party disclaimers name the product, not Google. -->
 
 <resources>
   <!-- TODO(jingjin): Add translation support when i18n is ready. -->
@@ -30,9 +30,6 @@
   <string name="aichat_initializing_title" translatable="true">Initializing model</string>
   <string name="aichat_initializing_content" translatable="true">Sit tight, this can take up to 1 minute</string>
   <string name="app_intro" translatable="true">Explore a world of amazing on-device models from</string>
-  <string name="app_name" translatable="true">Google AI Edge Gallery</string>
-  <string name="app_name_first_part" translatable="true">Google AI</string>
-  <string name="app_name_second_part" translatable="true">Edge Gallery</string>
   <string name="askimage_emptystate_title" translatable="true">Ask Image</string>
   <string name="askimage_emptystate_content" translatable="true">To get started, tap the + below to add an image (max 10 images per chat) and type a prompt to ask a question about it!</string>
   <string name="askimage_emptystate_content_aicore" translatable="true">To get started, tap the + below to add an image (max 1 image per chat) and type a prompt to ask a question about it!</string>
@@ -177,7 +174,7 @@
   <string name="select_model" translatable="true">Select a model</string>
   <string name="selected_count" translatable="true">%d selected</string>
   <string name="settings_dialog_tos_title" translatable="true">Terms of service</string>
-  <string name="settings_dialog_view_app_terms_of_service" translatable="true">View App Terms of Service</string>
+  <string name="settings_dialog_view_app_terms_of_service" translatable="true">View app notice</string>
   <string name="settings_dialog_gemma_prohibited_use_policy" translatable="true">Gemma Prohibited Use Policy</string>
   <string name="share" translatable="true">Share</string>
   <string name="slide_up_to_cancel" translatable="true">Slide up to cancel</string>
@@ -190,7 +187,7 @@
   <string name="test" translatable="true">Test</string>
   <string name="text_image_generation_text_field_placeholder" translatable="true">Type prompt…</string>
   <string name="text_input_placeholder_llm_chat" translatable="true">Type prompt…</string>
-  <string name="tos_dialog_title_app" translatable="true">Welcome to Google AI Edge Gallery</string>
+  <string name="tos_dialog_title_app" translatable="true">Welcome to %1$s</string>
   <string name="tos_dialog_title_gemma" translatable="true">Gemma Terms of Use</string>
   <string name="tos_dialog_accept_and_continue_button_label" translatable="true">Accept &amp; continue</string>
   <string name="tos_dialog_agree_and_continue_button_label" translatable="true">Agree &amp; continue</string>
@@ -269,7 +266,7 @@
   <string name="add_skill_dialog_subtitle_from_local_import" translatable="true">Please first \"adb push\" the whole skill directory to /sdcard/Download</string>
   <string name="add_skill_manual_input_sheet_title" translatable="true">Create a skill</string>
   <string name="agent_skills" translatable="true">Agent Skills</string>
-  <string name="disclaimer_dialog_content" translatable="true">Third-party skills are not authored or endorsed by Google. Google is not responsible for their contents, security, or data handling practices.\n\nPlease exercise caution before providing sensitive information, such as personal identification, tokens, or API keys.\n\nAny use of an Agent Skill is subject to the applicable terms for that Skill.</string>
+  <string name="disclaimer_dialog_content" translatable="true">Third-party skills are not authored or endorsed by %1$s. %1$s is not responsible for their contents, security, or data handling practices.\n\nPlease exercise caution before providing sensitive information, such as personal identification, tokens, or API keys.\n\nAny use of an Agent Skill is subject to the applicable terms for that Skill.</string>
   <string name="disclaimer_dialog_title" translatable="true">Add third-party skill</string>
   <string name="disclaimer_dialog_agree" translatable="true">Agree</string>
   <string name="delete_script_dialog_title" translatable="true">Delete script</string>
@@ -343,7 +340,7 @@
   <string name="mcp_tool_revoke_permission_content" translatable="true">Are you sure you want to revoke permission to automatically call this tool?</string>
   <string name="manage_mcp_servers" translatable="true">Manage MCP servers</string>
   <string name="add_mcp_server" translatable="true">Add MCP server</string>
-  <string name="learn_more_about_mcp" translatable="true">Learn more about MCP in Google AI Edge Gallery</string>
+  <string name="learn_more_about_mcp" translatable="true">Learn more about MCP in this app</string>
   <string name="learn_more_about_mcp_short" translatable="true">Learn more</string>
   <string name="search_mcp_server" translatable="true">Search for an MCP server</string>
   <plurals name="mcp_servers_count" translatable="true">
@@ -363,7 +360,7 @@
   <string name="mcp_tool_description" translatable="true">Description</string>
   <string name="mcp_tool_schema" translatable="true">Schema</string>
   <string name="mcp_disclaimer_dialog_title" translatable="true">Add third-party MCP</string>
-  <string name="mcp_disclaimer_dialog_content" translatable="true">Third-party MCPs are not authored or endorsed by Google. Google is not responsible for their contents, security, or data handling practices.\n\nPlease exercise caution before providing sensitive information, such as personal identification, tokens, or API keys.\n\nAny use of an MCP is subject to the applicable terms for that MCP.</string>
+  <string name="mcp_disclaimer_dialog_content" translatable="true">Third-party MCPs are not authored or endorsed by %1$s. %1$s is not responsible for their contents, security, or data handling practices.\n\nPlease exercise caution before providing sensitive information, such as personal identification, tokens, or API keys.\n\nAny use of an MCP is subject to the applicable terms for that MCP.</string>
   <string name="mcp_server_duplicate_title" translatable="true">Duplicate MCP server</string>
   <string name="mcp_server_duplicate_content" translatable="true">This MCP server URL is already added.</string>
   <string name="mcp_server_authorization" translatable="true">Authorization</string>

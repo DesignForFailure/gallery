@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: unofficial-fork notice instead of Google terms.
 
 package com.google.ai.edge.gallery.ui.common.tos
 
@@ -54,7 +55,7 @@ fun AppTosDialog(onTosAccepted: () -> Unit, viewingMode: Boolean = false) {
         // Title.
         val titleColor = MaterialTheme.colorScheme.onSurface
         BasicText(
-          stringResource(R.string.tos_dialog_title_app),
+          stringResource(R.string.tos_dialog_title_app, stringResource(R.string.app_name)),
           modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
           style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium),
           color = { titleColor },
@@ -66,11 +67,15 @@ fun AppTosDialog(onTosAccepted: () -> Unit, viewingMode: Boolean = false) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState()).weight(1f, fill = false)) {
           // Short content.
           MarkdownText(
-            "By using this app, you agree to the " +
-              "[Google Terms of Service](https://policies.google.com/terms?hl=en-US).\n\n" +
-              "To learn what information we collect and why, how we use it, " +
-              "and how to review and update it, please review the " +
-              "[Google Privacy Policy](https://policies.google.com/privacy?hl=en-US).\n\n" +
+            "This app is an unofficial fork of Google AI Edge Gallery. It is not made, " +
+              "endorsed or supported by Google, and Google's Terms of Service and Privacy " +
+              "Policy do not apply to it.\n\n" +
+              "It is free software under the GNU Affero General Public License (parts from " +
+              "upstream: Apache License 2.0). The license texts, the source code offer and " +
+              "the third-party library list are under Settings, \"About and licenses\".\n\n" +
+              "The app runs models on your device. It contacts the internet only to download " +
+              "models you pick, to sign in to Hugging Face, to check for a new release, and " +
+              "when you use a skill or an MCP server that needs it.\n\n" +
               "Your use of each model is subject to the applicable model license terms.",
             smallFontSize = true,
             textColor = MaterialTheme.colorScheme.onSurfaceVariant,

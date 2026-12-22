@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: title and always-allow option for permission requests.
 
 package com.google.ai.edge.gallery.common
 
@@ -71,6 +72,10 @@ enum class PermissionResult {
 class AskMcpToolCallPermissionAction(
   val toolName: String,
   val argument: String,
+  /** Dialog title; null keeps the MCP wording. */
+  val title: String? = null,
+  /** False hides "Always allow" (used for Android intents, which have no stored setting). */
+  val offerAlwaysAllow: Boolean = true,
   val result: CompletableDeferred<PermissionResult> = CompletableDeferred(),
 ) : AgentAction(name = AgentActionName.ASK_MCP_TOOL_CALL_PERMISSION)
 

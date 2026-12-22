@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: notification links limited to this app.
 
 package com.google.ai.edge.gallery
 
@@ -73,7 +74,10 @@ class GalleryFcmMessagingService : FirebaseMessagingService() {
   ) {
     val intent =
       if (!deeplink.isNullOrEmpty()) {
-        Intent(Intent.ACTION_VIEW, deeplink.toUri()).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
+        Intent(Intent.ACTION_VIEW, deeplink.toUri()).apply {
+          setPackage(packageName)
+          flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
       } else {
         Intent(this, MainActivity::class.java).apply { addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP) }
       }

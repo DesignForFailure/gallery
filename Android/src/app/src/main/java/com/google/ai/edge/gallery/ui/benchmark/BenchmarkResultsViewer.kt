@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: locale read from the composition (lint NonObservableLocale).
 
 package com.google.ai.edge.gallery.ui.benchmark
 
@@ -101,11 +102,11 @@ import com.google.ai.edge.gallery.proto.ValueSeries
 import com.google.ai.edge.gallery.ui.common.Accordions
 import com.google.ai.edge.gallery.ui.common.MarkdownText
 import com.google.ai.edge.gallery.ui.common.SMALL_BUTTON_CONTENT_PADDING
+import com.google.ai.edge.gallery.ui.common.currentLocale
 import com.google.ai.edge.gallery.ui.modelmanager.ModelManagerViewModel
 import com.google.ai.edge.gallery.ui.theme.customColors
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -346,7 +347,7 @@ fun BenchmarkResultsViewer(
                       Accordions(
                         title = "$modelName · ${llmResult.baiscInfo.accelerator}",
                         subtitle =
-                          SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
+                          SimpleDateFormat("yyyy-MM-dd HH:mm:ss", currentLocale())
                             .format(Date(llmResult.baiscInfo.startMs)),
                         boldTitle = true,
                         expanded = result.expanded,
@@ -557,7 +558,7 @@ fun BenchmarkResultsViewer(
                                 label = "First init time",
                                 value =
                                   String.format(
-                                    Locale.getDefault(),
+                                    currentLocale(),
                                     "%.2f",
                                     llmResult.stats.firstInitTimeMs,
                                   ),
@@ -810,7 +811,7 @@ private fun StatRow(
           if (curBaselineValue != null) {
             val doubleValue = rawValue ?: value.toDoubleOrNull() ?: 0.0
             val pct = (doubleValue - curBaselineValue) / curBaselineValue * 100
-            val strPct = String.format(Locale.getDefault(), "%.1f", abs(pct))
+            val strPct = String.format(currentLocale(), "%.1f", abs(pct))
             val sign = if (pct >= 0.0) "+" else "-"
             val betterSign = if (lessIsBetter) "-" else "+"
             val color =
@@ -900,7 +901,7 @@ private fun ValueSeriesRow(
           }
         AnimatedContent(value) { curValue ->
           Text(
-            String.format(Locale.getDefault(), "%.2f", curValue),
+            String.format(currentLocale(), "%.2f", curValue),
             style = MaterialTheme.typography.labelMedium,
             color = textColor,
             maxLines = 1,
@@ -915,7 +916,7 @@ private fun ValueSeriesRow(
         ) { curBaselineValue ->
           if (curBaselineValue != null && abs(curBaselineValue) > 1e-6) {
             val pct = (value - curBaselineValue) / curBaselineValue * 100
-            val strPct = String.format(Locale.getDefault(), "%.1f", abs(pct))
+            val strPct = String.format(currentLocale(), "%.1f", abs(pct))
             val sign = if (pct >= 0.0) "+" else "-"
             val betterSign = if (lessIsBetter) "-" else "+"
             val color =

@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: zip entry path check, no token characters in the log; access token sent only to https://huggingface.co.
 
 package com.google.ai.edge.gallery.worker
 
@@ -28,6 +29,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
+import com.google.ai.edge.gallery.common.HuggingFaceHost
 import com.google.ai.edge.gallery.data.KEY_MODEL_COMMIT_HASH
 import com.google.ai.edge.gallery.data.KEY_MODEL_DOWNLOAD_ACCESS_TOKEN
 import com.google.ai.edge.gallery.data.KEY_MODEL_DOWNLOAD_ERROR_MESSAGE
@@ -133,8 +135,9 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
             val url = URL(file.url)
 
             val connection = url.openConnection() as HttpURLConnection
-            if (accessToken != null) {
-              Log.d(TAG, "Using access token: ${accessToken.subSequence(0, 10)}...")
+            // The token goes only to https://huggingface.co, never to another host in the list.
+            if (accessToken != null && HuggingFaceHost.isTokenTarget(file.url)) {
+              Log.d(TAG, "Using an access token")
               connection.setRequestProperty("Authorization", "Bearer $accessToken")
             }
 
@@ -294,12 +297,14 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
               var zipEntry: ZipEntry? = zipIn.nextEntry
 
               while (zipEntry != null) {
-                val filePath = destDir.absolutePath + File.separator + zipEntry.name
+                // Throws if the entry name would write outside destDir (zip slip).
+                val target = ZipPaths.resolveEntry(destDir, zipEntry.name)
 
                 // Extract files.
                 if (!zipEntry.isDirectory) {
                   // extract file
-                  val bos = FileOutputStream(filePath)
+                  target.parentFile?.mkdirs()
+                  val bos = FileOutputStream(target)
                   bos.use { curBos ->
                     var len: Int
                     while (zipIn.read(unzipBuffer).also { len = it } > 0) {
@@ -309,8 +314,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
                 }
                 // Create dir.
                 else {
-                  val dir = File(filePath)
-                  dir.mkdirs()
+                  target.mkdirs()
                 }
 
                 zipIn.closeEntry()
