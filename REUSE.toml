@@ -24,10 +24,9 @@ path = [
   "Android/src/app/src/main/assets/tinygarden/*.png",
   "Android/src/app/src/main/assets/tinygarden/*.svg",
   "Android/src/app/src/main/assets/tinygarden/*.mp3",
-  "Android/src/app/src/main/assets/tinygarden/*.js",
 ]
 precedence = "closest"
-SPDX-FileCopyrightText = "Unknown (provenance not verified; distributed by upstream in an Apache-2.0 repository)"
+SPDX-FileCopyrightText = "Graphics credited in-game to Starmixu and Utaskuas (Little Dreamyland); sounds credited in-game to freesound contributors speedygonzo, denao270, Kenneth_Cooney, MiSchy, EVRetro and Breviceps (see NOTICE)"
 SPDX-License-Identifier = "LicenseRef-tinygarden-Unverified"
 
 [[annotations]]

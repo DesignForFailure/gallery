@@ -50,6 +50,6 @@ object LegalDocuments {
       ),
       LegalDocument("SIL Open Font License 1.1 (Nunito)", "OFL-1.1.txt"),
       LegalDocument("04b03 font (terms not verified)", "LicenseRef-04b03-Unverified.txt"),
-      LegalDocument("Tiny Garden art, audio and JavaScript (not verified)", "LicenseRef-tinygarden-Unverified.txt"),
+      LegalDocument("Tiny Garden art and audio (credits; redistribution terms not verified)", "LicenseRef-tinygarden-Unverified.txt"),
     )
 }
