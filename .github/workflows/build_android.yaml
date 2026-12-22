@@ -1,4 +1,4 @@
-# Modified by DesignForFailure, 2026: pinned actions, read-only token, unit test step.
+# Modified by DesignForFailure, 2026: pinned actions, read-only token, unit test and lint steps.
   name: Build Android APK
   
   on:
@@ -35,6 +35,9 @@
           run: echo "y" | "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.0"
         - name: Unit tests
           run: ./gradlew testDebugUnitTest
+        # Fails the build on a lint error (warnings are reported only).
+        - name: Lint
+          run: ./gradlew lintRelease
         # Without a keystore.properties the release APK is signed with the debug key. It is only a
         # build check: no secrets are used and the APK is not uploaded.
         - name: Build

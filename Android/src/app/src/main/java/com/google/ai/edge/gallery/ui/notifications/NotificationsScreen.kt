@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: locale read from the composition (lint NonObservableLocale).
 
 package com.google.ai.edge.gallery.ui.notifications
 
@@ -71,9 +72,9 @@ import androidx.lifecycle.ViewModel
 import com.google.ai.edge.gallery.R
 import com.google.ai.edge.gallery.notifications.NotificationScheduleManager
 import com.google.ai.edge.gallery.proto.ScheduledNotification
+import com.google.ai.edge.gallery.ui.common.currentLocale
 import com.google.ai.edge.gallery.ui.theme.customColors
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.util.Locale
 import javax.inject.Inject
 
 @HiltViewModel
@@ -262,7 +263,7 @@ fun NotificationItem(notification: ScheduledNotification, onDeleteClick: () -> U
       ) {
         Column {
           val timeStr =
-            String.format(Locale.getDefault(), "%02d:%02d", notification.hour, notification.minute)
+            String.format(currentLocale(), "%02d:%02d", notification.hour, notification.minute)
           Text(
             text = stringResource(R.string.notifications_time_label, timeStr),
             style = MaterialTheme.typography.labelMedium,

@@ -452,6 +452,8 @@ dependencies {
   implementation(libs.moshi.kotlin)
   kapt(libs.hilt.android.compiler)
   testImplementation(libs.junit)
+  // Runs android.icu (the Unicode data of the minimum SDK) in unit tests; test only, not packaged.
+  testImplementation(libs.robolectric)
   androidTestImplementation(libs.androidx.junit)
   androidTestImplementation(libs.androidx.espresso.core)
   androidTestImplementation(platform(libs.androidx.compose.bom))

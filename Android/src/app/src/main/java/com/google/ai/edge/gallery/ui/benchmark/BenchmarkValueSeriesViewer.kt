@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by DesignForFailure, 2026: locale read from the composition (lint NonObservableLocale).
 
 package com.google.ai.edge.gallery.ui.benchmark
 
@@ -49,8 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.ai.edge.gallery.R
 import com.google.ai.edge.gallery.proto.ValueSeries
+import com.google.ai.edge.gallery.ui.common.currentLocale
 import com.google.ai.edge.gallery.ui.theme.customColors
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,7 +88,7 @@ fun BenchmarkValueSeriesViewer(title: String, valueSeries: ValueSeries, onDismis
             if (tappedValue == null) {
               stringResource(R.string.tap_to_see_value)
             } else {
-              "Value: ${String.format(Locale.getDefault(), "%.2f", tappedValue)}"
+              "Value: ${String.format(currentLocale(), "%.2f", tappedValue)}"
             },
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -205,7 +206,7 @@ fun BenchmarkValueSeriesViewer(title: String, valueSeries: ValueSeries, onDismis
 private fun StatCell(key: String, value: Double) {
   Column() {
     Text(
-      String.format(Locale.getDefault(), "%.2f", value),
+      String.format(currentLocale(), "%.2f", value),
       style = MaterialTheme.typography.labelMedium,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       maxLines = 1,

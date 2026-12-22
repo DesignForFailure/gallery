@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Modified by DesignForFailure, 2026: injected LLM memory into system prompt; deep-link prompt approval shows the whole prompt and its length.
+// Modified by DesignForFailure, 2026: injected LLM memory into system prompt; deep-link prompt approval shows the whole prompt, its length and its joining characters.
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
@@ -194,8 +194,9 @@ fun AgentChatScreen(
   // A prompt that arrives through a deep link (any app can fire one) is shown in full, with its
   // length, and sent only after the user approves exactly that text: the agent can run tools. The
   // state is keyed on the prompt, so a new link cannot inherit an earlier approval. A prompt over
-  // DeepLinkPrompt.MAX_LENGTH, or one with invisible, reordering or control characters, is refused and
-  // never reaches the agent; runs of blank lines are collapsed before it is shown and sent.
+  // DeepLinkPrompt.MAX_LENGTH, or one with invisible, reordering or control characters (joining
+  // characters are allowed only where they join something, and are counted in the dialog), is
+  // refused and never reaches the agent; runs of blank lines are collapsed before it is shown and sent.
   var initialQueryConsumed by remember(initialQuery) { mutableStateOf(false) }
   var approvedQuery by remember(initialQuery) { mutableStateOf<String?>(null) }
   var initialQueryDismissed by remember(initialQuery) { mutableStateOf(false) }
@@ -239,6 +240,15 @@ fun AgentChatScreen(
                   "agent. The agent can use its tools for it. Only send it if you trust where " +
                   "the link came from. Scroll to read all of it."
               )
+              if (promptReview.joiningCount > 0) {
+                Text(
+                  "It contains ${promptReview.joiningCount} joining characters (used inside " +
+                    "emoji, flags and some scripts). They show no mark of their own, so the " +
+                    "text is longer than it looks.",
+                  modifier = Modifier.padding(top = 8.dp),
+                  style = MaterialTheme.typography.bodySmall,
+                )
+              }
               Box(modifier = Modifier.padding(top = 8.dp).heightIn(max = 280.dp)) {
                 Text(
                   DeepLinkPrompt.shownText(promptReview),

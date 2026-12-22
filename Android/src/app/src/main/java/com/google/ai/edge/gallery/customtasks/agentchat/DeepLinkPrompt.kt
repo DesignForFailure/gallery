@@ -10,13 +10,17 @@ package com.google.ai.edge.gallery.customtasks.agentchat
  * [textToSend] is what the agent receives, and both are the same string.
  *
  * Text that cannot be seen as it is sent is not approvable. A prompt containing characters that
- * render as nothing or reorder what is shown (zero-width and other format characters, Unicode tag
+ * render as nothing or reorder what is shown (format characters, Unicode tag
  * characters, bidirectional overrides and isolates, private-use, unassigned and unpaired
  * surrogate code points, control characters other than newline and tab, and a few invisible
  * filler letters) is REFUSED, not stripped: removing such characters could change what a prompt
  * means, so the person is told and nothing reaches the agent. The only change made to an accepted
  * prompt is collapsing runs of blank lines to one blank line, and that is done before the prompt
  * is shown, so the dialog, the character count and the text sent are all the collapsed text.
+ *
+ * Exception: joining characters (zero-width joiner and non-joiner, emoji variation selectors and
+ * the tags of three flags) are accepted where they do a job, see [JoiningCharacters]; the dialog
+ * says how many the prompt holds.
  */
 object DeepLinkPrompt {
   /** Longest prompt a link may carry, counted after blank lines are collapsed. */
@@ -33,6 +37,9 @@ object DeepLinkPrompt {
     CONTROL_CHARACTER("control characters"),
     LINE_SEPARATOR("line or paragraph separators"),
     INVISIBLE_FILLER("invisible filler characters"),
+    JOINER_CONTEXT("zero-width joiners that do not join anything"),
+    VARIATION_SELECTOR("variation selectors that are not attached to an emoji"),
+    TOO_MANY_JOINERS("too many joining characters"),
   }
 
   /** What the user is asked about, or null when the link carries no prompt. */
@@ -40,8 +47,13 @@ object DeepLinkPrompt {
     /** Approvable: the exact text shown and sent. Otherwise the text as it arrived. */
     val query: String
 
-    /** The whole prompt, collapsed of blank-line runs, shown (scrollable) and then sent unchanged. */
-    data class Approvable(override val query: String) : Review {
+    /**
+     * The whole prompt, collapsed of blank-line runs, shown (scrollable) and then sent unchanged.
+     * [joiningCount] is the number of joining characters in it (zero-width joiners and
+     * non-joiners, variation selectors, flag tags): they draw nothing of their own, so the dialog
+     * tells the person how many there are.
+     */
+    data class Approvable(override val query: String, val joiningCount: Int = 0) : Review {
       val length: Int
         get() = query.length
     }
@@ -70,6 +82,8 @@ object DeepLinkPrompt {
   private fun reasonFor(cp: Int): Reason? {
     if (cp == '\n'.code || cp == '\t'.code) return null
     if (cp in BIDI_CONTROLS) return Reason.BIDI_CONTROL
+    // Joiners, variation selectors and flag tags are checked in context by JoiningCharacters.
+    if (JoiningCharacters.isContextual(cp)) return null
     if (cp in 0xE0000..0xE007F) return Reason.TAG_CHARACTER
     // Variation selectors supplement: used to hide data behind a visible character.
     if (cp in 0xE0100..0xE01EF) return Reason.INVISIBLE_FILLER
@@ -86,17 +100,28 @@ object DeepLinkPrompt {
     }
   }
 
-  /** Every reason the prompt cannot be shown as it is sent; empty when it is fully visible. */
-  fun invisibleReasons(text: String): Set<Reason> {
+  /** What was found in a prompt: why it cannot be shown as sent, and how many joining characters it holds. */
+  class Inspection(val reasons: Set<Reason>, val joiningCount: Int)
+
+  /** Looks at every code point of [text]; the reasons are empty when it is fully visible. */
+  fun inspect(text: String): Inspection {
     val found = linkedSetOf<Reason>()
+    var contextual = false
     var i = 0
     while (i < text.length) {
       val cp = text.codePointAt(i)
       reasonFor(cp)?.let { found.add(it) }
+      if (JoiningCharacters.isContextual(cp)) contextual = true
       i += Character.charCount(cp)
     }
-    return found
+    if (!contextual) return Inspection(found, 0)
+    val joining = JoiningCharacters.check(text)
+    found.addAll(joining.reasons)
+    return Inspection(found, joining.joiningCount)
   }
+
+  /** Every reason the prompt cannot be shown as it is sent; empty when it is fully visible. */
+  fun invisibleReasons(text: String): Set<Reason> = inspect(text).reasons
 
   /**
    * Collapses every run of two or more blank lines (lines with nothing or only spaces/tabs) to one
@@ -132,13 +157,16 @@ object DeepLinkPrompt {
 
   fun review(query: String?): Review? {
     if (query.isNullOrEmpty()) return null
-    val reasons = invisibleReasons(query)
-    if (reasons.isNotEmpty()) return Review.Refused(query, reasons)
+    // Collapsing only removes blank lines, never a character that could be refused, and a joining
+    // character never sits beside a line break, so the collapsed text is the one that is inspected:
+    // what is analysed, counted, shown and sent are the same string.
     val collapsed = collapseBlankLines(query)
+    val inspection = inspect(collapsed)
+    if (inspection.reasons.isNotEmpty()) return Review.Refused(query, inspection.reasons)
     return when {
       collapsed.isBlank() -> null
       collapsed.length > MAX_LENGTH -> Review.TooLong(collapsed)
-      else -> Review.Approvable(collapsed)
+      else -> Review.Approvable(collapsed, inspection.joiningCount)
     }
   }
 

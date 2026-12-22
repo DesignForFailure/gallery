@@ -85,7 +85,8 @@ class DeepLinkPromptTest {
 
   @Test
   fun zeroWidthCharactersAreRefused() {
-    for (cp in intArrayOf(0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF, 0x00AD)) {
+    // U+200C and U+200D are joining characters, checked in context in JoiningCharactersTest.
+    for (cp in intArrayOf(0x200B, 0x2060, 0xFEFF, 0x00AD)) {
       assertRefused("hello" + String(Character.toChars(cp)) + "world", DeepLinkPrompt.Reason.FORMAT_CHARACTER)
     }
   }
