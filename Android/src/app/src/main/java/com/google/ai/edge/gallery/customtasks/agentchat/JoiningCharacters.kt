@@ -14,26 +14,37 @@ import android.icu.lang.UProperty
  * points of the exact text that is shown and sent.
  *
  * Rules (the reasons are recorded in docs/DEEP_LINK_PROMPTS.md):
- * - ZWJ: between two emoji elements (UTS #51: an Extended_Pictographic emoji with an optional emoji
- *   modifier or U+FE0F), at most [MAX_EMOJI_ELEMENTS] elements in a chain; or directly after a virama
+ * - ZWJ: between two emoji elements, at most [MAX_EMOJI_ELEMENTS] elements in a chain. An element is an
+ *   Extended_Pictographic emoji that has emoji presentation by default (Emoji_Presentation), or that
+ *   has a variation sequence ([EmojiVariationBases]) and is followed by an explicit U+FE0F, or that is
+ *   an Emoji_Modifier_Base followed by an emoji modifier. A text-presentation symbol without U+FE0F is
+ *   not an element. Or directly after a virama
  *   (canonical combining class 9, RFC 5892 appendix A.2); or between a letter and a virama
  *   (Bengali ra, ZWJ, virama, ya; an extension of A.2).
  * - ZWNJ: directly after a virama, or between joining letters as in RFC 5892 appendix A.1
  *   (Joining_Type L or D, any T, ZWNJ, any T, R or D). The broader UAX #31 form (any letter of one
  *   script before any letter of the same script) is not used: it would allow a ZWNJ between Latin
  *   letters, which is exactly the hiding case.
- * - U+FE0E and U+FE0F: directly after a code point with the Emoji property. Other variation
- *   selectors are refused.
+ * - U+FE0E and U+FE0F: directly after a code point that has an emoji and text variation sequence in
+ *   [EmojiVariationBases] (Unicode's emoji-variation-sequences.txt; ICU has no property for this set,
+ *   and the broad Emoji property is not used because it holds the digits, "#" and "*"). For the digits,
+ *   "#" and "*" only U+FE0F, and only when U+20E3 (combining enclosing keycap) follows immediately;
+ *   U+FE0E is refused there. A selector after a selector, a letter or an emoji modifier is refused.
+ *   What follows a selector must be nothing, white space, a ZWJ (checked on its own) or a visible
+ *   character that is not itself a joining character. Other variation selectors are refused.
  * - Tag characters: only the three subdivision flags that Unicode recommends for general
  *   interchange (England, Scotland, Wales), spelled U+1F3F4, five tags, U+E007F.
- * - A joining character needs a visible character that is not white space and not another joining
- *   character on both sides: none at the start or end, beside white space, or two in a row.
+ * - A ZWJ or ZWNJ needs a visible character that is not white space and not another joining
+ *   character on both sides: none at the start or end, beside white space, or two in a row. A
+ *   selector has its base before it; after it, the end of the prompt or of the emoji (white space) is
+ *   enough.
  * - Caps: [MAX_JOINING] joining characters in all, [MAX_FLAGS] flags, and zero width joiners and
  *   non-joiners outside emoji at most one in [SCRIPT_JOINER_RATIO] of the other visible characters
  *   (the first [SCRIPT_JOINER_FREE] are always allowed).
  *
- * Unicode data comes from android.icu (API 24; EXTENDED_PICTOGRAPHIC from API 29, all available at
- * the minimum SDK 31, which carries Unicode 13). Characters newer than the device's data are
+ * Unicode data comes from android.icu (API 24; EXTENDED_PICTOGRAPHIC from API 29, the emoji
+ * properties from API 28, all available at the minimum SDK 31, which carries Unicode 13) and, for the
+ * variation sequences, from [EmojiVariationBases] (Unicode 13.0). Characters newer than the device's data are
  * unassigned there and refused. Not covered: see the documentation file.
  */
 internal object JoiningCharacters {
@@ -77,6 +88,11 @@ internal object JoiningCharacters {
 
   private fun isEmojiModifier(cp: Int) = UCharacter.hasBinaryProperty(cp, UProperty.EMOJI_MODIFIER)
 
+  /** The digits, "#" and "*": they have variation sequences, but only the keycap one may be used. */
+  private fun isKeycapBase(cp: Int) = cp == '#'.code || cp == '*'.code || cp in '0'.code..'9'.code
+
+  private const val KEYCAP = 0x20E3
+
   private fun isVirama(cp: Int) = UCharacter.getCombiningClass(cp) == VIRAMA
 
   private fun joiningType(cp: Int) = UCharacter.getIntPropertyValue(cp, UProperty.JOINING_TYPE)
@@ -87,32 +103,55 @@ internal object JoiningCharacters {
   private fun isVisible(c: IntArray, i: Int) =
     i in c.indices && !isSpace(c[i]) && !isJoiner(c[i])
 
-  /** Start index of the emoji element that ends at [end], or -1 when there is none. */
-  private fun elementStart(c: IntArray, end: Int): Int {
-    if (end < 0) return -1
-    var i = end
-    if (c[i] == VS_EMOJI) i--
-    else if (isEmojiModifier(c[i])) {
-      i--
-      if (i < 0) return -1
-      return if (isEmojiBase(c[i])) i else -1
+  /**
+   * End (exclusive) of the emoji element that starts at [s], or -1 when there is none. An element
+   * is a base with emoji presentation: by default (Emoji_Presentation), through an explicit U+FE0F
+   * (only where the base has a variation sequence), or through an emoji modifier.
+   */
+  private fun elementEnd(c: IntArray, s: Int): Int {
+    if (s !in c.indices || !isEmojiBase(c[s])) return -1
+    val next = c.getOrNull(s + 1)
+    return when {
+      next == VS_EMOJI && EmojiVariationBases.contains(c[s]) -> s + 2
+      next != null && isEmojiModifier(next) &&
+        UCharacter.hasBinaryProperty(c[s], UProperty.EMOJI_MODIFIER_BASE) -> s + 2
+      UCharacter.hasBinaryProperty(c[s], UProperty.EMOJI_PRESENTATION) -> s + 1
+      else -> -1
     }
-    if (i < 0) return -1
-    return if (isEmojiBase(c[i])) i else -1
+  }
+
+  /** Start index of the emoji element that ends just before [end], or -1 when there is none. */
+  private fun elementStart(c: IntArray, end: Int): Int {
+    for (s in intArrayOf(end - 1, end - 2)) {
+      if (s >= 0 && elementEnd(c, s) == end) return s
+    }
+    return -1
   }
 
   private fun zwjBetweenEmoji(c: IntArray, i: Int): Boolean {
-    val start = elementStart(c, i - 1)
-    if (start < 0 || i + 1 >= c.size || !isEmojiBase(c[i + 1])) return false
+    val start = elementStart(c, i)
+    if (start < 0 || elementEnd(c, i + 1) < 0) return false
     // Count the elements of the chain this ZWJ belongs to, the following one included.
     var elements = 2
     var s = start
     while (s >= 2 && c[s - 1] == ZWJ && elements <= MAX_EMOJI_ELEMENTS) {
-      s = elementStart(c, s - 2)
+      s = elementStart(c, s - 1)
       if (s < 0) break
       elements++
     }
     return elements <= MAX_EMOJI_ELEMENTS
+  }
+
+  /** True when the selector at [i] (U+FE0E or U+FE0F) stands where the rules allow it. */
+  private fun selectorAllowed(c: IntArray, i: Int): Boolean {
+    if (i == 0) return false
+    val base = c[i - 1]
+    val baseOk =
+      if (isKeycapBase(base)) c[i] == VS_EMOJI && c.getOrNull(i + 1) == KEYCAP
+      else EmojiVariationBases.contains(base)
+    if (!baseOk) return false
+    val next = c.getOrNull(i + 1) ?: return true
+    return isSpace(next) || next == ZWJ || (isVisible(c, i + 1) && !isContextual(next))
   }
 
   private fun zwjAfterOrBeforeVirama(c: IntArray, i: Int): Boolean =
@@ -175,8 +214,7 @@ internal object JoiningCharacters {
         }
         cp == VS_EMOJI || cp == VS_TEXT -> {
           joining++
-          val onEmoji = i > 0 && UCharacter.hasBinaryProperty(c[i - 1], UProperty.EMOJI) && !isEmojiModifier(c[i - 1])
-          if (!onEmoji) reasons.add(DeepLinkPrompt.Reason.VARIATION_SELECTOR)
+          if (!selectorAllowed(c, i)) reasons.add(DeepLinkPrompt.Reason.VARIATION_SELECTOR)
         }
         isVariationSelector(cp) -> {
           joining++

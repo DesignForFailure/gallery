@@ -14,6 +14,7 @@
 #       the text is added to THIRD_PARTY_NOTICES.txt for every matching dependency
 #   <group>:<artifact>[*] | @<path inside the dependency's own file> | <asset name>
 #       the notice file that the dependency itself carries is copied to assets/legal/<asset name>
+# The pattern (this app) is for data that the app's own code carries and applies to every build.
 io.modelcontextprotocol:kotlin-sdk* | modelcontextprotocol-kotlin-sdk.txt
 org.checkerframework:checker-qual | checker-qual.txt
 org.nibor.autolink:autolink | autolink-java.txt | autolink-java (Markdown renderer dependency)
@@ -23,3 +24,4 @@ com.google.ai.edge.litertlm:litertlm-android | @THIRD_PARTY_NOTICE.txt | LiteRT-
 org.commonmark:commonmark* | commonmark-java.txt | commonmark-java (Markdown rendering; the POMs inherit the license from the parent POM)
 org.slf4j:slf4j-api | slf4j.txt | SLF4J (the POM inherits the license from the parent POM)
 com.google.protobuf:protobuf-javalite | protobuf.txt | Protocol Buffers runtime (the POM inherits the license from the parent POM)
+(this app) | unicode-data.txt | Unicode emoji variation sequence data (EmojiVariationBases.kt, Unicode 13.0)

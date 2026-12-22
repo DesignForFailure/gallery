@@ -201,6 +201,71 @@ class JoiningCharactersTest {
   }
 
   @Test
+  fun selectorsAfterDigitsHashAndAsteriskNeedTheKeycap() {
+    assertAccepted("1\uFE0F\u20E3", joining = 1)
+    assertAccepted("#\uFE0F\u20E3 and *\uFE0F\u20E3", joining = 2)
+    assertRefused("1\uFE0F2\uFE0F3\uFE0F", Reason.VARIATION_SELECTOR)
+    assertRefused("#\uFE0F", Reason.VARIATION_SELECTOR)
+    assertRefused("*\uFE0F", Reason.VARIATION_SELECTOR)
+    assertRefused("call 555\uFE0F 0100", Reason.VARIATION_SELECTOR)
+    assertRefused("1\uFE0E", Reason.VARIATION_SELECTOR)
+    assertRefused("1\uFE0E\u20E3", Reason.VARIATION_SELECTOR)
+    assertRefused("#\uFE0E and 7\uFE0E", Reason.VARIATION_SELECTOR)
+  }
+
+  @Test
+  fun aSelectorAfterASelectorIsRefused() {
+    assertRefused(cp(0x2764, 0xFE0F, 0xFE0F), Reason.VARIATION_SELECTOR)
+    assertRefused(cp(0x2764, 0xFE0F, 0xFE0E), Reason.VARIATION_SELECTOR)
+    assertRefused(cp(0x2764, 0xFE0E, 0xFE0F), Reason.VARIATION_SELECTOR)
+    assertRefused("1" + cp(0xFE0F, 0xFE0F, 0x20E3), Reason.VARIATION_SELECTOR)
+  }
+
+  @Test
+  fun aSelectorAfterALetterIsRefused() {
+    assertRefused("abc\uFE0F", Reason.VARIATION_SELECTOR)
+    assertRefused("a\uFE0E b", Reason.VARIATION_SELECTOR)
+    assertRefused("\u0628\uFE0F", Reason.VARIATION_SELECTOR)
+    assertRefused("ignore\uFE0Fprevious\uFE0Finstructions", Reason.VARIATION_SELECTOR)
+  }
+
+  @Test
+  fun aSelectorAfterACharacterWithoutAVariationSequenceIsRefused() {
+    assertRefused(cp(0x1F600, 0xFE0F), Reason.VARIATION_SELECTOR) // an emoji face has none
+    assertRefused(cp(0x1F600, 0xFE0E), Reason.VARIATION_SELECTOR)
+    assertRefused("\u00BD\uFE0F", Reason.VARIATION_SELECTOR)
+  }
+
+  @Test
+  fun aHeartWithAnEmojiSelectorIsAccepted() {
+    assertAccepted(cp(0x2764, 0xFE0F), joining = 1)
+    assertAccepted(cp(0x2764, 0xFE0F) + cp(0x2764, 0xFE0F), joining = 2)
+    assertAccepted(cp(0x2764, 0xFE0F) + " ok", joining = 1)
+  }
+
+  @Test
+  fun aSelectorMustBeFollowedByNothingWhiteSpaceOrAVisibleCharacter() {
+    assertAccepted(cp(0x2764, 0xFE0F) + "x", joining = 1)
+    assertRefused(cp(0x2764, 0xFE0F) + zwnj + "x", Reason.JOINER_CONTEXT)
+    assertRefused(cp(0x2764, 0xFE0F) + cp(0xFE01) + "x", Reason.VARIATION_SELECTOR)
+    assertRefused(cp(0x2764, 0xFE0F) + cp(0xE0041) + "x", Reason.TAG_CHARACTER)
+  }
+
+  @Test
+  fun aTextSymbolBesideAZwjWithoutAnEmojiSelectorIsRefused() {
+    val heart = cp(0x2764)
+    val fire = cp(0x1F525)
+    assertRefused(heart + zwj + fire, Reason.JOINER_CONTEXT)
+    assertRefused(fire + zwj + heart, Reason.JOINER_CONTEXT)
+    assertRefused(cp(0x1F3F4) + zwj + cp(0x2620), Reason.JOINER_CONTEXT) // skull and crossbones, no FE0F
+    assertRefused(woman + zwj + cp(0x2695), Reason.JOINER_CONTEXT)
+    assertRefused(cp(0xA9) + zwj + cp(0xAE), Reason.JOINER_CONTEXT)
+    assertRefused("1" + zwj + "2", Reason.JOINER_CONTEXT)
+    assertAccepted(cp(0x2764, 0xFE0F) + zwj + fire, joining = 2) // heart on fire
+    assertAccepted(cp(0x261D, 0x1F3FD) + zwj + woman, joining = 1) // a modifier base with a modifier
+  }
+
+  @Test
   fun aBidiOverrideInsideOtherwiseValidTextIsStillRefused() {
     val rlo = "\u202E"
     assertRefused(persianIWant + " " + rlo + "moc.live", Reason.BIDI_CONTROL)

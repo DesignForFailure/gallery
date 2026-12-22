@@ -80,6 +80,18 @@ SPDX-FileCopyrightText = "2004-2022 QOS.ch Sarl (Switzerland)"
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
+path = "Android/src/app/src/main/java/com/google/ai/edge/gallery/customtasks/agentchat/EmojiVariationBases.kt"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2020 Unicode, Inc."
+SPDX-License-Identifier = "Unicode-DFS-2016"
+
+[[annotations]]
+path = "third_party_notices/unicode-data.txt"
+precedence = "closest"
+SPDX-FileCopyrightText = "1991-2016 Unicode, Inc."
+SPDX-License-Identifier = "Unicode-DFS-2016"
+
+[[annotations]]
 path = "third_party_notices/protobuf.txt"
 precedence = "closest"
 SPDX-FileCopyrightText = "2008 Google Inc."

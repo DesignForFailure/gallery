@@ -153,6 +153,9 @@ abstract class GenerateThirdPartyNotices : DefaultTask() {
 
   private class Entry(val pattern: String, val textFile: String?, val artifactEntry: String?, val extra: String?)
 
+  /** Manifest pattern for data that the app's own code carries (not a dependency): always applies. */
+  private val APP_ENTRY = "(this app)"
+
   private fun matches(pattern: String, ga: String): Boolean =
     if (pattern.endsWith("*")) ga.startsWith(pattern.dropLast(1)) else ga == pattern
 
@@ -187,7 +190,7 @@ abstract class GenerateThirdPartyNotices : DefaultTask() {
 
     // Entries that match nothing are only reported: a dependency may have been removed.
     for (e in entries) {
-      if (deps.keys.none { matches(e.pattern, ga(it)) }) {
+      if (e.pattern != APP_ENTRY && deps.keys.none { matches(e.pattern, ga(it)) }) {
         logger.warn("third_party_notices/manifest.txt: '${e.pattern}' matches no packaged dependency")
       }
     }
@@ -195,7 +198,7 @@ abstract class GenerateThirdPartyNotices : DefaultTask() {
     val body = StringBuilder()
     val covered = mutableSetOf<String>()
     for (e in entries) {
-      val hits = deps.keys.filter { matches(e.pattern, ga(it)) }.sorted()
+      val hits = if (e.pattern == APP_ENTRY) listOf("this app") else deps.keys.filter { matches(e.pattern, ga(it)) }.sorted()
       if (hits.isEmpty()) continue
       covered += hits.map { ga(it) }
       if (e.textFile != null) {
