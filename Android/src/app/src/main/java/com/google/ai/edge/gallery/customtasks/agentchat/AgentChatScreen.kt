@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Modified by DesignForFailure, 2026: injected LLM memory into system prompt; deep-link prompt approval shows the whole prompt, its length, its line count (with a note when it does not fit), its joining characters and how many no-effect characters were removed.
+// Modified by DesignForFailure, 2026: injected LLM memory into system prompt; deep-link prompt approval (DeepLinkApprovalDialog) shows the whole prompt, its length, its line count (with a note when it does not fit), its joining characters and how many no-effect characters were removed.
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
@@ -39,13 +39,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -229,65 +227,12 @@ fun AgentChatScreen(
           },
           confirmButton = { Button(onClick = { initialQueryDismissed = true }) { Text("OK") } },
         )
-      is DeepLinkPrompt.Review.Approvable -> {
-        val promptScroll = rememberScrollState()
-        AlertDialog(
-          onDismissRequest = { initialQueryDismissed = true },
-          title = { Text("Send this prompt?") },
-          text = {
-            Column {
-              Text(
-                "A link asks to send this prompt (exactly ${promptReview.length} characters in " +
-                  "${promptReview.lineCount} lines, shown below as they will be sent) to the " +
-                  "agent. The agent can use its tools for it. Only send it if you trust where " +
-                  "the link came from."
-              )
-              if (promptReview.joiningCount > 0) {
-                Text(
-                  "It contains ${promptReview.joiningCount} joining characters (used inside " +
-                    "emoji, flags and some scripts). They show no mark of their own, so the " +
-                    "text is longer than it looks.",
-                  modifier = Modifier.padding(top = 8.dp),
-                  style = MaterialTheme.typography.bodySmall,
-                )
-              }
-              if (promptReview.removedCount > 0) {
-                Text(
-                  "${promptReview.removedCount} invisible formatting characters with no effect " +
-                    "were removed; what is shown is what will be sent.",
-                  modifier = Modifier.padding(top = 8.dp),
-                  style = MaterialTheme.typography.bodySmall,
-                )
-              }
-              Box(modifier = Modifier.padding(top = 8.dp).heightIn(max = 280.dp)) {
-                Text(
-                  DeepLinkPrompt.shownText(promptReview),
-                  modifier = Modifier.verticalScroll(promptScroll),
-                  style = MaterialTheme.typography.bodySmall,
-                )
-              }
-              // Next to the buttons: how much there is, and whether the box shows all of it. Before
-              // the first layout the scroll range is unknown (maxValue is Int.MAX_VALUE), which reads
-              // as "does not fit": the note is shown until the box has been measured.
-              val doesNotFit = promptScroll.canScrollForward || promptScroll.canScrollBackward
-              Text(
-                "${promptReview.length} characters, ${promptReview.lineCount} lines." +
-                  if (doesNotFit) " This prompt does not fit in the box: scroll to read all of it." else "",
-                modifier = Modifier.padding(top = 8.dp),
-                style = MaterialTheme.typography.bodySmall,
-              )
-            }
-          },
-          confirmButton = {
-            Button(onClick = { approvedQuery = promptReview.query }) { Text("Send") }
-          },
-          dismissButton = {
-            androidx.compose.material3.TextButton(onClick = { initialQueryDismissed = true }) {
-              Text("Cancel")
-            }
-          },
+      is DeepLinkPrompt.Review.Approvable ->
+        DeepLinkApprovalDialog(
+          review = promptReview,
+          onSend = { approvedQuery = promptReview.query },
+          onCancel = { initialQueryDismissed = true },
         )
-      }
     }
   }
 

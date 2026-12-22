@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Modified by DesignForFailure, 2026: branding properties, legal assets task, release signing, unused dependencies removed, third-party notices task, dirty build commit, deep-link scheme.
+// Modified by DesignForFailure, 2026: Compose UI test setup for unit tests, branding properties, legal assets task, release signing, unused dependencies removed, third-party notices task, dirty build commit, deep-link scheme.
 
 import java.util.Properties
 import java.util.zip.ZipFile
@@ -271,6 +271,8 @@ val generateLegalAssets by
   }
 
 android {
+  testOptions { unitTests { isIncludeAndroidResources = true } }
+
   namespace = "com.google.ai.edge.gallery"
   compileSdk { this.version = release(37) { minorApiLevel = 0 } }
 
@@ -457,6 +459,10 @@ dependencies {
   testImplementation(libs.junit)
   // Runs android.icu (the Unicode data of the minimum SDK) in unit tests; test only, not packaged.
   testImplementation(libs.robolectric)
+  // Compose UI tests of the deep-link approval dialog run as unit tests under Robolectric.
+  testImplementation(platform(libs.androidx.compose.bom))
+  testImplementation(libs.androidx.ui.test.junit4)
+  testImplementation(libs.androidx.ui.test.manifest)
   androidTestImplementation(libs.androidx.junit)
   androidTestImplementation(libs.androidx.espresso.core)
   androidTestImplementation(platform(libs.androidx.compose.bom))
