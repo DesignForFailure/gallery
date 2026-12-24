@@ -1,0 +1,32 @@
+Tiny Garden art and audio, Android/src/app/src/main/assets/tinygarden/
+(the .png, .svg and .mp3 files; the 04b03 font files there are listed separately,
+and the .js files carry Google's Apache-2.0 header and are not covered by this text).
+
+What the game's own credits state. The compiled bundle
+Android/src/app/src/main/assets/tinygarden/main-K5DSW5YL.js contains a "Credits"
+panel that the game shows. It reads:
+
+  Graphics: Little Dreamyland by Starmixu and Utaskuas (Paid license)
+  Sounds:   Water splash.wav by speedygonzo (Creative Commons 0)
+            Throwing / Whip Effect by denao270 (Creative Commons 0)
+            Completed.wav by Kenneth_Cooney (Creative Commons 0)
+            Plop_1.wav by MiSchy (Creative Commons 0)
+            "Alert" Video Game Sound by EVRetro (Creative Commons 0)
+            Plop! by Breviceps (Creative Commons 0)
+  Font:     04b03 by Yuji Oshimoto (Freeware)
+
+The graphics link points to starmixu.itch.io/little-dreamyland-asset-pack and each
+sound links to a freesound.org page. The font is listed separately in
+LICENSES/LicenseRef-04b03-Unverified.txt .
+
+What is known about distribution. Upstream (google-ai-edge/gallery) distributes
+these files in a repository that is licensed under the Apache License, Version 2.0,
+and this fork received them from there.
+
+What has not been verified by this fork. The terms under which upstream obtained the
+graphics pack, and whether they extend to redistribution by others, have not been
+verified. The sound credits have not been matched file by file to the .mp3 files,
+and it has not been checked which .png and .svg files come from the credited pack.
+DesignForFailure does not license these files separately. The label is kept visible
+so that anyone who reuses the files can check their origin and terms first; it is an
+open item for review before any further distribution.

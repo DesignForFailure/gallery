@@ -73,6 +73,24 @@ tinygarden/media/04B_03-VT65MRZF.ttf
   Copyright 1999-2003 Yuji Oshimoto (www.04.jp.org), per the font's name table.
   License terms not verified; see LICENSES/LicenseRef-04b03-Unverified.txt .
 
+Tiny Garden art and audio, the .png, .svg and .mp3 files in
+Android/src/app/src/main/assets/tinygarden/
+  The game's own Credits panel (in main-K5DSW5YL.js) states: Graphics, Little Dreamyland
+  by Starmixu and Utaskuas (Paid license); Sounds, Water splash.wav by speedygonzo,
+  Throwing / Whip Effect by denao270, Completed.wav by Kenneth_Cooney, Plop_1.wav by
+  MiSchy, "Alert" Video Game Sound by EVRetro and Plop! by Breviceps, each (Creative
+  Commons 0); Font, 04b03 by Yuji Oshimoto (Freeware). Upstream distributes these files in an
+  Apache-2.0 repository. This fork has not verified the terms under which upstream obtained
+  the graphics pack or whether they extend to redistribution by others, and has not matched
+  the sound credits file by file to the .mp3 files. See
+  LICENSES/LicenseRef-tinygarden-Unverified.txt .
+
+Tiny Garden JavaScript, main-K5DSW5YL.js in Android/src/app/src/main/assets/tinygarden/
+  Carries Google's header "Copyright 2025 Google LLC / Licensed under the Apache License,
+  Version 2.0" and stays Apache-2.0. The compiled bundle also includes third-party framework
+  code, whose licence banners the bundle does not contain (the only licence comment in it is
+  Google's header), and the credits text quoted above.
+
 Libraries packaged in the APK under MIT, BSD, CC0 and similar licenses, third_party_notices/
   The MCP Kotlin SDK (MIT, Copyright 2024 Anthropic, PBC), Checker Qual (MIT), autolink-java (MIT),
   reactive-streams (CC0) and libyuv (BSD, inside the CameraX native library) have their copyright

@@ -18,6 +18,17 @@ precedence = "closest"
 SPDX-FileCopyrightText = "the original author or authors of the Gradle wrapper"
 SPDX-License-Identifier = "Apache-2.0"
 
+# Later annotations win for the same file, so the font annotation below keeps its own label.
+[[annotations]]
+path = [
+  "Android/src/app/src/main/assets/tinygarden/*.png",
+  "Android/src/app/src/main/assets/tinygarden/*.svg",
+  "Android/src/app/src/main/assets/tinygarden/*.mp3",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Graphics credited in-game to Starmixu and Utaskuas (Little Dreamyland); sounds credited in-game to freesound contributors speedygonzo, denao270, Kenneth_Cooney, MiSchy, EVRetro and Breviceps (see NOTICE)"
+SPDX-License-Identifier = "LicenseRef-tinygarden-Unverified"
+
 [[annotations]]
 path = ["Android/src/app/src/main/assets/tinygarden/04B_03.ttf", "Android/src/app/src/main/assets/tinygarden/media/04B_03-VT65MRZF.ttf"]
 precedence = "closest"
